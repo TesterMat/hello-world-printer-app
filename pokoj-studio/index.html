@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pokój Studio</title>
+<style>
+  :root {
+    --bg: #f6f1ec;
+    --panel: #ffffff;
+    --ink: #2b2522;
+    --muted: #7a6f69;
+    --line: #e6dcd4;
+    --accent: #c46d7e;       /* róż */
+    --accent-ink: #ffffff;
+    --green: #7d8f5a;        /* oliwka */
+    --drop: #fbf7f3;
+    --danger: #b3413b;
+    --shadow: 0 1px 2px rgba(0,0,0,.05), 0 8px 24px rgba(0,0,0,.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #1b1817; --panel: #252120; --ink: #f2ebe6; --muted: #a99d96;
+      --line: #3a3330; --drop: #2b2624; --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 20px; border-bottom: 1px solid var(--line); background: var(--panel);
+    position: sticky; top: 0; z-index: 5;
+  }
+  header h1 { font-size: 18px; margin: 0; letter-spacing: .2px; }
+  header h1 span { color: var(--accent); }
+  main {
+    display: grid; grid-template-columns: 380px 1fr; gap: 20px;
+    padding: 20px; max-width: 1500px; margin: 0 auto;
+  }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; padding: 16px; } }
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px; box-shadow: var(--shadow); margin-bottom: 16px;
+  }
+  .card h2 { font-size: 14px; margin: 0 0 10px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
+  .drop {
+    border: 2px dashed var(--line); border-radius: 12px; background: var(--drop);
+    min-height: 130px; display: flex; align-items: center; justify-content: center;
+    text-align: center; color: var(--muted); cursor: pointer; position: relative;
+    padding: 10px; transition: border-color .15s, background .15s;
+  }
+  .drop.over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--drop)); }
+  .drop img { max-width: 100%; max-height: 220px; border-radius: 8px; display: block; }
+  .drop small { display: block; margin-top: 4px; font-size: 12px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  button {
+    font: inherit; border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+    border-radius: 10px; padding: 8px 12px; cursor: pointer;
+  }
+  button:hover { border-color: var(--accent); }
+  button.primary {
+    background: var(--accent); color: var(--accent-ink); border-color: var(--accent);
+    font-weight: 600; padding: 12px 16px; width: 100%; font-size: 16px;
+  }
+  button.primary:disabled { opacity: .55; cursor: progress; }
+  button.small { padding: 5px 9px; font-size: 13px; }
+  .refs { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; margin-top: 10px; }
+  .refs:empty { display: none; }
+  .ref { position: relative; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; aspect-ratio: 1; background: #fff; }
+  .ref img { width: 100%; height: 100%; object-fit: contain; }
+  .x {
+    position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; padding: 0;
+    border-radius: 50%; font-size: 13px; line-height: 20px; background: rgba(0,0,0,.6); color: #fff; border: 0;
+  }
+  textarea, input, select {
+    width: 100%; font: inherit; color: var(--ink); background: var(--drop);
+    border: 1px solid var(--line); border-radius: 10px; padding: 10px;
+  }
+  textarea { min-height: 96px; resize: vertical; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
+  .chip { font-size: 13px; padding: 5px 10px; border-radius: 999px; background: var(--drop); }
+  label { font-size: 13px; color: var(--muted); display: block; margin: 8px 0 4px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  details summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+  .status { margin-top: 10px; font-size: 14px; color: var(--muted); min-height: 20px; }
+  .status.err { color: var(--danger); white-space: pre-wrap; }
+  .stage { position: relative; }
+  .viewer {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow);
+    padding: 12px; min-height: 360px; display: flex; align-items: center; justify-content: center;
+  }
+  .viewer .empty { color: var(--muted); text-align: center; padding: 40px 20px; }
+  .compare { position: relative; width: 100%; user-select: none; touch-action: none; }
+  .compare img { display: block; width: 100%; border-radius: 10px; }
+  .compare .before { position: absolute; inset: 0; overflow: hidden; border-radius: 10px; }
+  .compare .before img { width: 100%; height: 100%; object-fit: fill; }
+  .compare .handle {
+    position: absolute; top: 0; bottom: 0; width: 3px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.25);
+    transform: translateX(-1.5px); pointer-events: none;
+  }
+  .compare .handle::after {
+    content: "⟷"; position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+    background: #fff; color: #333; border-radius: 50%; width: 34px; height: 34px;
+    display: flex; align-items: center; justify-content: center; font-size: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.3);
+  }
+  .tag { position: absolute; top: 10px; padding: 3px 8px; border-radius: 6px; background: rgba(0,0,0,.55); color: #fff; font-size: 12px; pointer-events: none; }
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+  .history { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .hist { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--panel); cursor: pointer; position: relative; }
+  .hist.active { outline: 3px solid var(--accent); }
+  .hist img { width: 100%; aspect-ratio: 16/10; object-fit: cover; display: block; }
+  .hist p { margin: 0; padding: 6px 8px; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .spinner {
+    width: 38px; height: 38px; border: 4px solid var(--line); border-top-color: var(--accent);
+    border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 10px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .overlay {
+    position: absolute; inset: 0; background: color-mix(in srgb, var(--panel) 75%, transparent);
+    display: none; align-items: center; justify-content: center; text-align: center; border-radius: 14px; z-index: 2;
+  }
+  .overlay.on { display: flex; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .keyok { color: var(--green); font-weight: 600; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Pokój <span>Studio</span></h1>
+  <div class="hint" id="keyState"></div>
+</header>
+
+<main>
+  <!-- LEWA KOLUMNA -->
+  <section>
+    <div class="card">
+      <h2>1. Zdjęcie pokoju</h2>
+      <div class="drop" id="roomDrop" tabindex="0">
+        <div id="roomEmpty">Przeciągnij zdjęcie, kliknij albo <b>Ctrl+V</b><small>główna wizualizacja pokoju</small></div>
+      </div>
+      <div class="row">
+        <button class="small" id="pasteRoom">📋 Wklej ze schowka</button>
+        <button class="small" id="clearRoom">Usuń</button>
+      </div>
+      <input type="file" id="roomFile" accept="image/*" hidden>
+    </div>
+
+    <div class="card">
+      <h2>2. Element do wstawienia (opcjonalnie)</h2>
+      <div class="drop" id="refDrop" tabindex="0">
+        <div>Screenshot lampy, sofy, tapety…<small>przeciągnij, kliknij albo wklej — możesz dodać kilka</small></div>
+      </div>
+      <div class="row">
+        <button class="small" id="pasteRef">📋 Wklej ze schowka</button>
+      </div>
+      <div class="refs" id="refs"></div>
+      <input type="file" id="refFile" accept="image/*" multiple hidden>
+    </div>
+
+    <div class="card">
+      <h2>3. Co zmienić?</h2>
+      <textarea id="prompt" placeholder="np. Zamień lampę sufitową na tę z obrazka"></textarea>
+      <div class="chips" id="chips"></div>
+      <button class="primary" id="go">✨ Zmień pokój</button>
+      <div class="status" id="status"></div>
+      <div class="hint">Ctrl/⌘ + Enter = wyślij. Wklejanie (Ctrl+V): gdy nie ma pokoju → trafia jako pokój, w przeciwnym razie → jako element.</div>
+    </div>
+
+    <div class="card">
+      <details id="settings">
+        <summary>⚙️ Ustawienia (klucz OpenAI, jakość)</summary>
+        <label for="apiKey">Klucz API OpenAI</label>
+        <input id="apiKey" type="password" placeholder="sk-..." autocomplete="off">
+        <div class="hint">Klucz zapisuje się tylko w tej przeglądarce. Utworzysz go na platform.openai.com → API keys (wymaga doładowania konta API).</div>
+        <div class="grid2">
+          <div>
+            <label for="model">Model</label>
+            <input id="model" list="models" value="gpt-image-1">
+            <datalist id="models">
+              <option value="gpt-image-1">
+              <option value="gpt-image-1.5">
+              <option value="gpt-image-1-mini">
+            </datalist>
+          </div>
+          <div>
+            <label for="quality">Jakość</label>
+            <select id="quality">
+              <option value="low">niska (szybko, tanio)</option>
+              <option value="medium" selected>średnia</option>
+              <option value="high">wysoka</option>
+            </select>
+          </div>
+          <div>
+            <label for="size">Format</label>
+            <select id="size">
+              <option value="auto">auto</option>
+              <option value="1536x1024" selected>poziomy 1536×1024</option>
+              <option value="1024x1024">kwadrat 1024×1024</option>
+              <option value="1024x1536">pionowy 1024×1536</option>
+            </select>
+          </div>
+          <div>
+            <label for="fidelity">Wierność oryginałowi</label>
+            <select id="fidelity">
+              <option value="high" selected>wysoka</option>
+              <option value="low">normalna</option>
+            </select>
+          </div>
+        </div>
+        <div class="row"><button class="small" id="clearHistory">🗑 Wyczyść historię</button></div>
+      </details>
+    </div>
+  </section>
+
+  <!-- PRAWA KOLUMNA -->
+  <section>
+    <div class="stage">
+      <div class="viewer" id="viewer">
+        <div class="empty">Wrzuć zdjęcie pokoju po lewej, dodaj element i napisz, co zmienić.<br>Wynik pojawi się tutaj — z suwakiem „przed / po”.</div>
+      </div>
+      <div class="overlay" id="overlay"><div><div class="spinner"></div><div id="overlayText">Projektuję… (zwykle 20–60 s)</div></div></div>
+    </div>
+    <div class="toolbar" id="toolbar" hidden>
+      <button id="useAsRoom">↻ Kontynuuj od tej wersji</button>
+      <button id="download">⬇ Pobierz</button>
+      <button id="copyImg">📋 Kopiuj obraz</button>
+    </div>
+    <div class="card" id="histCard" hidden>
+      <h2>Historia wersji</h2>
+      <div class="history" id="history"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const MAX_SIDE = 2048;
+
+  const state = {
+    room: null,        // {blob, url}
+    refs: [],          // [{blob, url}]
+    history: [],       // [{id, beforeUrl, afterUrl, beforeBlob, afterBlob, prompt, ts}]
+    activeId: null,
+  };
+
+  // ---------- storage helpers (wszystko w try/catch) ----------
+  const ls = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch { return d; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+  };
+
+  let dbp = null;
+  function db() {
+    if (dbp) return dbp;
+    dbp = new Promise((res) => {
+      try {
+        const r = indexedDB.open("pokoj-studio", 1);
+        r.onupgradeneeded = () => r.result.createObjectStore("history", { keyPath: "id" });
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => res(null);
+      } catch { res(null); }
+    });
+    return dbp;
+  }
+  async function dbPut(item) {
+    const d = await db(); if (!d) return;
+    try { d.transaction("history", "readwrite").objectStore("history").put(item); } catch {}
+  }
+  async function dbAll() {
+    const d = await db(); if (!d) return [];
+    return new Promise((res) => {
+      try {
+        const r = d.transaction("history").objectStore("history").getAll();
+        r.onsuccess = () => res(r.result || []); r.onerror = () => res([]);
+      } catch { res([]); }
+    });
+  }
+  async function dbClear() {
+    const d = await db(); if (!d) return;
+    try { d.transaction("history", "readwrite").objectStore("history").clear(); } catch {}
+  }
+
+  // ---------- obrazki ----------
+  async function normalize(blob) {
+    // Konwersja do PNG + zmniejszenie, żeby API przyjęło każdy screenshot.
+    const url = URL.createObjectURL(blob);
+    try {
+      const img = await new Promise((res, rej) => {
+        const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url;
+      });
+      let w = img.naturalWidth, h = img.naturalHeight;
+      const s = Math.min(1, MAX_SIDE / Math.max(w, h));
+      w = Math.round(w * s); h = Math.round(h * s);
+      const c = document.createElement("canvas"); c.width = w; c.height = h;
+      c.getContext("2d").drawImage(img, 0, 0, w, h);
+      const out = await new Promise((res) => c.toBlob(res, "image/png"));
+      return out;
+    } finally { URL.revokeObjectURL(url); }
+  }
+  const wrap = (blob) => ({ blob, url: URL.createObjectURL(blob) });
+
+  async function setRoom(blob) {
+    const b = await normalize(blob);
+    if (state.room) URL.revokeObjectURL(state.room.url);
+    state.room = wrap(b);
+    renderRoom();
+    if (!state.activeId) renderViewerSingle(state.room.url);
+  }
+  async function addRef(blob) {
+    state.refs.push(wrap(await normalize(blob)));
+    renderRefs();
+  }
+
+  function renderRoom() {
+    const d = $("roomDrop");
+    d.innerHTML = state.room
+      ? `<img src="${state.room.url}" alt="pokój">`
+      : `<div>Przeciągnij zdjęcie, kliknij albo <b>Ctrl+V</b><small>główna wizualizacja pokoju</small></div>`;
+  }
+  function renderRefs() {
+    const box = $("refs"); box.innerHTML = "";
+    state.refs.forEach((r, i) => {
+      const el = document.createElement("div"); el.className = "ref";
+      el.innerHTML = `<img src="${r.url}" alt="element ${i + 1}"><button class="x" title="usuń">✕</button>`;
+      el.querySelector("button").onclick = () => { URL.revokeObjectURL(r.url); state.refs.splice(i, 1); renderRefs(); };
+      box.appendChild(el);
+    });
+  }
+
+  // ---------- drop / klik / wklejanie ----------
+  function wireDrop(zone, input, handler) {
+    zone.addEventListener("click", (e) => { if (e.target.tagName !== "BUTTON") input.click(); });
+    zone.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.click(); } });
+    input.addEventListener("change", async () => {
+      for (const f of input.files) await handler(f);
+      input.value = "";
+    });
+    ["dragenter", "dragover"].forEach((ev) => zone.addEventListener(ev, (e) => { e.preventDefault(); zone.classList.add("over"); }));
+    ["dragleave", "drop"].forEach((ev) => zone.addEventListener(ev, () => zone.classList.remove("over")));
+    zone.addEventListener("drop", async (e) => {
+      e.preventDefault();
+      const files = [...(e.dataTransfer?.files || [])].filter((f) => f.type.startsWith("image/"));
+      for (const f of files) await handler(f);
+    });
+  }
+  wireDrop($("roomDrop"), $("roomFile"), setRoom);
+  wireDrop($("refDrop"), $("refFile"), addRef);
+
+  async function readClipboardImage() {
+    if (!navigator.clipboard?.read) throw new Error("Ta przeglądarka nie pozwala czytać schowka przyciskiem — użyj Ctrl+V / ⌘V.");
+    const items = await navigator.clipboard.read();
+    for (const it of items) {
+      const t = it.types.find((x) => x.startsWith("image/"));
+      if (t) return await it.getType(t);
+    }
+    throw new Error("W schowku nie ma obrazka.");
+  }
+  $("pasteRoom").onclick = async (e) => { e.stopPropagation(); try { await setRoom(await readClipboardImage()); } catch (err) { setStatus(err.message, true); } };
+  $("pasteRef").onclick = async (e) => { e.stopPropagation(); try { await addRef(await readClipboardImage()); } catch (err) { setStatus(err.message, true); } };
+  $("clearRoom").onclick = (e) => { e.stopPropagation(); if (state.room) URL.revokeObjectURL(state.room.url); state.room = null; renderRoom(); };
+
+  document.addEventListener("paste", async (e) => {
+    const files = [...(e.clipboardData?.items || [])].filter((i) => i.type.startsWith("image/")).map((i) => i.getAsFile()).filter(Boolean);
+    if (!files.length) return; // zwykły tekst — niech wkleja się normalnie
+    e.preventDefault();
+    const active = document.activeElement;
+    for (const f of files) {
+      if (active === $("roomDrop")) await setRoom(f);
+      else if (active === $("refDrop")) await addRef(f);
+      else if (!state.room) await setRoom(f);
+      else await addRef(f);
+    }
+    setStatus(state.room && state.refs.length ? "Wklejono. Teraz napisz, co zmienić." : "Wklejono.");
+  });
+
+  // ---------- szybkie komendy ----------
+  const CHIPS = [
+    "Zamień lampę sufitową na tę z obrazka",
+    "Wstaw ten element w pasującym miejscu",
+    "Zamień sofę na tę z obrazka",
+    "Zmień kolor ścian na ",
+    "Zamień dywan na ten z obrazka",
+    "Zrób jasne, dzienne światło",
+  ];
+  CHIPS.forEach((c) => {
+    const b = document.createElement("button"); b.className = "chip"; b.textContent = c;
+    b.onclick = () => { $("prompt").value = c; $("prompt").focus(); };
+    $("chips").appendChild(b);
+  });
+
+  // ---------- ustawienia ----------
+  const settingsIds = ["model", "quality", "size", "fidelity"];
+  $("apiKey").value = ls.get("ps.key", "");
+  settingsIds.forEach((id) => { const v = ls.get("ps." + id, null); if (v) $(id).value = v; $(id).onchange = () => ls.set("ps." + id, $(id).value); });
+  $("apiKey").oninput = () => { ls.set("ps.key", $("apiKey").value.trim()); keyState(); };
+  function keyState() {
+    const ok = $("apiKey").value.trim().length > 10;
+    $("keyState").innerHTML = ok ? `<span class="keyok">● połączono z OpenAI</span>` : `brak klucza — otwórz ⚙️ Ustawienia`;
+    if (!ok) $("settings").open = true;
+  }
+  keyState();
+
+  // ---------- status ----------
+  function setStatus(msg, err = false) { const s = $("status"); s.textContent = msg || ""; s.classList.toggle("err", !!err); }
+
+  // ---------- generowanie ----------
+  function buildPrompt(userText, nRefs) {
+    const parts = [
+      "You are an interior design visualization editor.",
+      "Image 1 is a photo/visualization of a room. Edit ONLY what the instruction below asks for.",
+      "Keep everything else exactly the same: camera angle, framing, perspective, walls, furniture, the dog, decorations, lighting mood and colors.",
+    ];
+    if (nRefs > 0) {
+      parts.push(
+        `Image${nRefs > 1 ? "s 2-" + (nRefs + 1) : " 2"} show${nRefs > 1 ? "" : "s"} the reference product(s) (e.g. screenshots from an online shop).`,
+        "Reproduce the referenced product faithfully — same shape, proportions, color, material and finish — placed naturally in the room with correct scale, perspective, shadows and light. Ignore any website UI, text or prices in the reference screenshots."
+      );
+    }
+    parts.push("Photorealistic result.", "Instruction (in Polish): " + userText);
+    return parts.join("\n");
+  }
+
+  async function callOpenAI({ key, model, prompt, images, quality, size, fidelity }) {
+    const send = async (withFidelity) => {
+      const fd = new FormData();
+      fd.append("model", model);
+      fd.append("prompt", prompt);
+      images.forEach((b, i) => fd.append("image[]", b, `image${i + 1}.png`));
+      if (quality) fd.append("quality", quality);
+      if (size) fd.append("size", size);
+      if (withFidelity && fidelity) fd.append("input_fidelity", fidelity);
+      fd.append("n", "1");
+      const r = await fetch("https://api.openai.com/v1/images/edits", {
+        method: "POST", headers: { Authorization: "Bearer " + key }, body: fd,
+      });
+      let j = null; try { j = await r.json(); } catch {}
+      return { ok: r.ok, status: r.status, j };
+    };
+    let res = await send(true);
+    // Jeśli model nie zna input_fidelity — spróbuj jeszcze raz bez niego.
+    if (!res.ok && /input_fidelity/i.test(res.j?.error?.message || "")) res = await send(false);
+    if (!res.ok) {
+      const m = res.j?.error?.message || `HTTP ${res.status}`;
+      if (res.status === 401) throw new Error("Zły klucz API (401). Sprawdź go w ⚙️ Ustawieniach.");
+      if (res.status === 429) throw new Error("Limit / brak środków na koncie API (429): " + m);
+      if (/verif/i.test(m)) throw new Error(m + "\n\nTen model wymaga weryfikacji organizacji na platform.openai.com → Settings → Organization. Możesz też zmienić model w ustawieniach.");
+      throw new Error(m);
+    }
+    const b64 = res.j?.data?.[0]?.b64_json;
+    if (b64) return b64ToBlob(b64);
+    const url = res.j?.data?.[0]?.url;
+    if (url) return await (await fetch(url)).blob();
+    throw new Error("API nie zwróciło obrazka.");
+  }
+  function b64ToBlob(b64) {
+    const bin = atob(b64); const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return new Blob([arr], { type: "image/png" });
+  }
+
+  let busy = false;
+  async function generate() {
+    if (busy) return;
+    const key = $("apiKey").value.trim();
+    const text = $("prompt").value.trim();
+    if (!key) { $("settings").open = true; return setStatus("Najpierw wklej klucz API OpenAI w ⚙️ Ustawieniach.", true); }
+    if (!state.room) return setStatus("Dodaj zdjęcie pokoju (krok 1).", true);
+    if (!text) return setStatus("Napisz, co zmienić (krok 3).", true);
+
+    busy = true; $("go").disabled = true; $("overlay").classList.add("on"); setStatus("");
+    const t0 = Date.now();
+    const tick = setInterval(() => { $("overlayText").textContent = `Projektuję… ${Math.round((Date.now() - t0) / 1000)} s (zwykle 20–60 s)`; }, 1000);
+    try {
+      const before = state.room.blob;
+      const after = await callOpenAI({
+        key, model: $("model").value.trim() || "gpt-image-1", prompt: buildPrompt(text, state.refs.length),
+        images: [before, ...state.refs.map((r) => r.blob)],
+        quality: $("quality").value, size: $("size").value, fidelity: $("fidelity").value,
+      });
+      const item = { id: Date.now().toString(36), beforeBlob: before, afterBlob: after, prompt: text, ts: Date.now() };
+      addHistory(item, true);
+      dbPut(item);
+      setStatus(`Gotowe w ${Math.round((Date.now() - t0) / 1000)} s. Przesuń suwak, żeby porównać.`);
+    } catch (err) {
+      setStatus(err.message === "Failed to fetch" ? "Brak połączenia z OpenAI (sieć lub blokada przeglądarki)." : err.message, true);
+    } finally {
+      clearInterval(tick); busy = false; $("go").disabled = false; $("overlay").classList.remove("on");
+    }
+  }
+  $("go").onclick = generate;
+  $("prompt").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) generate(); });
+
+  // ---------- historia + podgląd ----------
+  function addHistory(item, select) {
+    item.beforeUrl = URL.createObjectURL(item.beforeBlob);
+    item.afterUrl = URL.createObjectURL(item.afterBlob);
+    state.history.unshift(item);
+    renderHistory();
+    if (select) show(item.id);
+  }
+  function renderHistory() {
+    $("histCard").hidden = !state.history.length;
+    const h = $("history"); h.innerHTML = "";
+    state.history.forEach((it) => {
+      const el = document.createElement("div");
+      el.className = "hist" + (it.id === state.activeId ? " active" : "");
+      el.innerHTML = `<img src="${it.afterUrl}" alt=""><p></p>`;
+      el.querySelector("p").textContent = it.prompt;
+      el.title = it.prompt;
+      el.onclick = () => show(it.id);
+      h.appendChild(el);
+    });
+  }
+  function show(id) {
+    const it = state.history.find((x) => x.id === id); if (!it) return;
+    state.activeId = id;
+    renderCompare(it.beforeUrl, it.afterUrl);
+    $("toolbar").hidden = false;
+    renderHistory();
+  }
+  function renderViewerSingle(url) {
+    $("viewer").innerHTML = `<img src="${url}" style="max-width:100%;border-radius:10px;display:block">`;
+  }
+  function renderCompare(beforeUrl, afterUrl) {
+    $("viewer").innerHTML = `
+      <div class="compare" id="cmp">
+        <img src="${afterUrl}" alt="po">
+        <div class="before" id="cmpBefore"><img src="${beforeUrl}" alt="przed"></div>
+        <div class="handle" id="cmpHandle"></div>
+        <span class="tag" style="left:10px">przed</span>
+        <span class="tag" style="right:10px">po</span>
+      </div>`;
+    const cmp = $("cmp"), before = $("cmpBefore"), handle = $("cmpHandle");
+    const set = (p) => { p = Math.max(0, Math.min(100, p)); before.style.clipPath = `inset(0 ${100 - p}% 0 0)`; handle.style.left = p + "%"; };
+    set(15);
+    let drag = false;
+    const pos = (e) => { const r = cmp.getBoundingClientRect(); set(((e.clientX - r.left) / r.width) * 100); };
+    cmp.addEventListener("pointerdown", (e) => { drag = true; cmp.setPointerCapture(e.pointerId); pos(e); });
+    cmp.addEventListener("pointermove", (e) => { if (drag) pos(e); });
+    cmp.addEventListener("pointerup", () => { drag = false; });
+  }
+  const active = () => state.history.find((x) => x.id === state.activeId);
+
+  $("useAsRoom").onclick = async () => {
+    const it = active(); if (!it) return;
+    if (state.room) URL.revokeObjectURL(state.room.url);
+    state.room = wrap(it.afterBlob);
+    state.refs.forEach((r) => URL.revokeObjectURL(r.url)); state.refs = []; renderRefs();
+    renderRoom(); $("prompt").value = ""; $("prompt").focus();
+    setStatus("Ta wersja jest teraz pokojem bazowym — wklej kolejny element i pisz dalej.");
+  };
+  $("download").onclick = () => {
+    const it = active(); if (!it) return;
+    const a = document.createElement("a"); a.href = it.afterUrl; a.download = `pokoj-${it.id}.png`; a.click();
+  };
+  $("copyImg").onclick = async () => {
+    const it = active(); if (!it) return;
+    try { await navigator.clipboard.write([new ClipboardItem({ "image/png": it.afterBlob })]); setStatus("Skopiowano — możesz wkleić np. na WhatsAppie."); }
+    catch { setStatus("Nie udało się skopiować — użyj „Pobierz”.", true); }
+  };
+  $("clearHistory").onclick = async () => {
+    if (!confirm("Usunąć wszystkie zapisane wersje?")) return;
+    state.history.forEach((it) => { URL.revokeObjectURL(it.beforeUrl); URL.revokeObjectURL(it.afterUrl); });
+    state.history = []; state.activeId = null; await dbClear(); renderHistory();
+    $("toolbar").hidden = true;
+    if (state.room) renderViewerSingle(state.room.url);
+  };
+
+  // wczytaj zapisaną historię
+  dbAll().then((items) => {
+    items.sort((a, b) => a.ts - b.ts).forEach((it) => addHistory(it, false));
+    if (state.history[0]) show(state.history[0].id);
+  });
+})();
+</script>
+</body>
+</html>
