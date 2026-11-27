@@ -85,6 +85,8 @@
   .ref img { width: 100%; height: 100%; object-fit: contain; }
   .x { position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; padding: 0; justify-content: center; border-radius: 50%; font-size: 11px; background: rgba(0,0,0,.6); color: #fff; border: 0; }
   .linkbtn { background: none; border: 0; padding: 8px 0 0; color: var(--muted); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+  .altrow { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+  .altrow .dot { color: var(--muted); }
   .linkrow { display: flex; gap: 8px; margin-top: 8px; }
   .linkrow input { flex: 1; min-width: 0; }
 
@@ -230,7 +232,11 @@
         <span id="refLabel">Dodaj zdjęcie elementu</span>
       </div>
       <div class="refs" id="refs"></div>
-      <button class="linkbtn" id="showLink">lub wklej link do produktu</button>
+      <div class="altrow">
+        <button class="linkbtn" id="pasteRef">wklej skopiowane zdjęcie</button>
+        <span class="dot">·</span>
+        <button class="linkbtn" id="showLink">link do produktu</button>
+      </div>
       <div class="linkrow" id="linkRow" hidden>
         <input id="productUrl" type="url" inputmode="url" placeholder="https://…">
         <button id="fetchProduct">Pobierz</button>
@@ -431,7 +437,21 @@
   wireInput($("refFile"), addRef);
   $("changeRoom").onclick = () => $("roomFile").click();
 
-  $("showLink").onclick = () => { $("showLink").hidden = true; $("linkRow").hidden = false; $("productUrl").focus(); };
+  const COPY_TIP = "Ten sklep nie pozwala pobrać zdjęcia z linku. Przytrzymaj zdjęcie produktu na stronie sklepu (na laptopie: prawy przycisk) → Kopiuj, a potem kliknij „wklej skopiowane zdjęcie”.";
+  async function readClipboardImage() {
+    if (!navigator.clipboard?.read) throw new Error("Ta przeglądarka nie pozwala wkleić przyciskiem — użyj Ctrl+V / ⌘V.");
+    const items = await navigator.clipboard.read();
+    for (const it of items) {
+      const t = it.types.find((x) => x.startsWith("image/"));
+      if (t) return await it.getType(t);
+    }
+    throw new Error("W schowku nie ma zdjęcia. Przytrzymaj zdjęcie produktu → Kopiuj i spróbuj jeszcze raz.");
+  }
+  $("pasteRef").onclick = async () => {
+    try { await addRef(await readClipboardImage()); setStatus("Mam zdjęcie elementu ✔ Teraz napisz, co zmienić."); }
+    catch (err) { setStatus(err.name === "NotAllowedError" ? "Przeglądarka nie pozwoliła wkleić — spróbuj jeszcze raz i wybierz „Wklej”." : err.message, true); }
+  };
+  $("showLink").onclick = () => { $("linkRow").hidden = false; $("productUrl").focus(); };
   async function fetchProduct(url) {
     url = (url || $("productUrl").value).trim();
     if (!url) return setStatus("Wklej link do produktu.", true);
@@ -441,7 +461,7 @@
       const r = await fetch("/api/product-image", {
         method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url }),
       });
-      if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || `Błąd (${r.status})`); }
+      if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(r.status >= 500 || r.status === 404 ? COPY_TIP : j.error || `Błąd (${r.status})`); }
       await addRef(await r.blob());
       $("productUrl").value = "";
       setStatus("Mam zdjęcie produktu ✔ Teraz napisz, co zmienić.");
@@ -457,7 +477,7 @@
       const text = (e.clipboardData?.getData("text") || "").trim();
       const inField = ["INPUT", "TEXTAREA"].includes(document.activeElement?.tagName);
       if (!inField && /^https?:\/\/\S+$/.test(text) && state.room) {
-        e.preventDefault(); $("showLink").hidden = true; $("linkRow").hidden = false; $("productUrl").value = text; fetchProduct(text);
+        e.preventDefault(); $("linkRow").hidden = false; $("productUrl").value = text; fetchProduct(text);
       }
       return;
     }
@@ -561,7 +581,7 @@
   function clearInputs() {
     state.refs.forEach((r) => URL.revokeObjectURL(r.url)); state.refs = []; renderRefs();
     $("prompt").value = "";
-    $("productUrl").value = ""; $("linkRow").hidden = true; $("showLink").hidden = false;
+    $("productUrl").value = ""; $("linkRow").hidden = true;
   }
   $("go").onclick = generate;
   $("prompt").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) generate(); });
