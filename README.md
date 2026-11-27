@@ -6,7 +6,7 @@ z suwakiem przed/po.
 
 ```
 public/index.html   – strona (wszystko w jednym pliku)
-src/worker.js       – serwer: trzyma klucz OpenAI, sprawdza kod dostępu
+src/worker.js       – serwer: trzyma klucz API (Gemini/OpenAI), limit zapytań
 wrangler.toml       – konfiguracja Cloudflare Workers
 ```
 
