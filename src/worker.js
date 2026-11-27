@@ -19,6 +19,7 @@ const MAX_PROMPT = 4000;
 const QUALITIES = new Set(["low", "medium", "high"]);
 const SIZES = new Set(["auto", "1536x1024", "1024x1024", "1024x1536"]);
 const FIDELITIES = new Set(["low", "high"]);
+const GEMINI_RATIOS = new Set(["1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "21:9"]);
 const GEMINI_ASPECT = { "1536x1024": "3:2", "1024x1024": "1:1", "1024x1536": "2:3" };
 
 class UserError extends Error {
@@ -58,7 +59,7 @@ function toBase64(buf) {
 }
 
 // ---------------- Gemini ("Nano Banana") ----------------
-async function editWithGemini(env, { prompt, images, size }) {
+async function editWithGemini(env, { prompt, images, size, aspect }) {
   if (!env.GEMINI_API_KEY) throw new UserError("Serwer nie ma skonfigurowanego klucza Gemini.", 500);
   const model = env.GEMINI_MODEL || "gemini-2.5-flash-image";
 
@@ -67,7 +68,8 @@ async function editWithGemini(env, { prompt, images, size }) {
     parts.push({ inline_data: { mime_type: img.type || "image/jpeg", data: toBase64(await img.arrayBuffer()) } });
   }
   const generationConfig = { responseModalities: ["TEXT", "IMAGE"] };
-  if (GEMINI_ASPECT[size]) generationConfig.imageConfig = { aspectRatio: GEMINI_ASPECT[size] };
+  const ratio = aspect || GEMINI_ASPECT[size];
+  if (ratio) generationConfig.imageConfig = { aspectRatio: ratio };
 
   const key = env.GEMINI_API_KEY.trim();
   const base = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
@@ -229,6 +231,7 @@ async function handleEdit(request, env) {
   const quality = QUALITIES.has(form.get("quality")) ? form.get("quality") : "medium";
   const size = SIZES.has(form.get("size")) ? form.get("size") : "auto";
   const fidelity = FIDELITIES.has(form.get("input_fidelity")) ? form.get("input_fidelity") : "high";
+  const aspect = GEMINI_RATIOS.has(form.get("aspect")) ? form.get("aspect") : null;
 
   if (!prompt.trim()) return json({ error: "Brak polecenia." }, 400);
   if (!images.length) return json({ error: "Brak zdjęcia pokoju." }, 400);
@@ -237,7 +240,7 @@ async function handleEdit(request, env) {
   if (images.reduce((s, f) => s + f.size, 0) > MAX_TOTAL_BYTES) return json({ error: "Obrazki razem są za duże — usuń któryś element." }, 400);
 
   try {
-    const args = { prompt, images, quality, size, fidelity };
+    const args = { prompt, images, quality, size, fidelity, aspect };
     const b64 = provider(env) === "openai" ? await editWithOpenAI(env, args) : await editWithGemini(env, args);
     return json({ b64 });
   } catch (e) {
