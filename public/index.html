@@ -95,19 +95,15 @@
     padding: 12px; min-height: 360px; display: flex; align-items: center; justify-content: center;
   }
   .viewer .empty { color: var(--muted); text-align: center; padding: 40px 20px; }
-  .compare { position: relative; width: 100%; user-select: none; touch-action: none; }
+  .compare { position: relative; width: 100%; user-select: none; cursor: pointer; }
   .compare img { display: block; width: 100%; border-radius: 10px; }
-  .compare .before { position: absolute; inset: 0; overflow: hidden; border-radius: 10px; }
+  .compare .before { position: absolute; inset: 0; border-radius: 10px; overflow: hidden; opacity: 0; transition: opacity .2s; }
   .compare .before img { width: 100%; height: 100%; object-fit: fill; }
-  .compare .handle {
-    position: absolute; top: 0; bottom: 0; width: 3px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.25);
-    transform: translateX(-1.5px); pointer-events: none;
-  }
-  .compare .handle::after {
-    content: "⟷"; position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
-    background: #fff; color: #333; border-radius: 50%; width: 34px; height: 34px;
-    display: flex; align-items: center; justify-content: center; font-size: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.3);
-  }
+  .compare.show-before .before { opacity: 1; }
+  .ba { display: flex; justify-content: center; margin-bottom: 10px; }
+  .ba .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; background: var(--drop); }
+  .ba button { border: 0; border-radius: 999px; padding: 8px 22px; background: transparent; font-weight: 600; color: var(--muted); }
+  .ba button.on { background: var(--accent); color: var(--accent-ink); }
   .tag { position: absolute; top: 10px; padding: 3px 8px; border-radius: 6px; background: rgba(0,0,0,.55); color: #fff; font-size: 12px; pointer-events: none; }
   .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
   .history { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
@@ -218,7 +214,7 @@
   <section>
     <div class="stage">
       <div class="viewer" id="viewer">
-        <div class="empty">Wrzuć zdjęcie pokoju po lewej, dodaj element i napisz, co zmienić.<br>Wynik pojawi się tutaj — z suwakiem „przed / po”.</div>
+        <div class="empty">Wrzuć zdjęcie pokoju po lewej, dodaj element i napisz, co zmienić.<br>Wynik pojawi się tutaj — z przyciskami „Przed / Po”.</div>
       </div>
       <div class="overlay" id="overlay"><div><div class="spinner"></div><div id="overlayText">Projektuję… (zwykle 20–60 s)</div></div></div>
     </div>
@@ -513,7 +509,7 @@
       const item = { id: Date.now().toString(36), beforeBlob: before, afterBlob: after, prompt: text, ts: Date.now() };
       addHistory(item, true);
       dbPut(item);
-      setStatus(`Gotowe w ${Math.round((Date.now() - t0) / 1000)} s. Przesuń suwak, żeby porównać.`);
+      setStatus(`Gotowe w ${Math.round((Date.now() - t0) / 1000)} s. Kliknij „Przed” / „Po” (albo w obraz), żeby porównać.`);
     } catch (err) {
       setStatus(err.message === "Failed to fetch" ? "Brak połączenia z serwerem — sprawdź internet." : err.message, true);
     } finally {
@@ -556,21 +552,26 @@
   }
   function renderCompare(beforeUrl, afterUrl) {
     $("viewer").innerHTML = `
-      <div class="compare" id="cmp">
-        <img src="${afterUrl}" alt="po">
-        <div class="before" id="cmpBefore"><img src="${beforeUrl}" alt="przed"></div>
-        <div class="handle" id="cmpHandle"></div>
-        <span class="tag" style="left:10px">przed</span>
-        <span class="tag" style="right:10px">po</span>
+      <div style="width:100%">
+        <div class="ba"><div class="seg">
+          <button id="baBefore">Przed</button><button id="baAfter" class="on">Po</button>
+        </div></div>
+        <div class="compare" id="cmp" title="Kliknij, żeby przełączyć przed / po">
+          <img src="${afterUrl}" alt="po">
+          <div class="before"><img src="${beforeUrl}" alt="przed"></div>
+          <span class="tag" id="cmpTag" style="left:10px">po</span>
+        </div>
       </div>`;
-    const cmp = $("cmp"), before = $("cmpBefore"), handle = $("cmpHandle");
-    const set = (p) => { p = Math.max(0, Math.min(100, p)); before.style.clipPath = `inset(0 ${100 - p}% 0 0)`; handle.style.left = p + "%"; };
-    set(15);
-    let drag = false;
-    const pos = (e) => { const r = cmp.getBoundingClientRect(); set(((e.clientX - r.left) / r.width) * 100); };
-    cmp.addEventListener("pointerdown", (e) => { drag = true; cmp.setPointerCapture(e.pointerId); pos(e); });
-    cmp.addEventListener("pointermove", (e) => { if (drag) pos(e); });
-    cmp.addEventListener("pointerup", () => { drag = false; });
+    const cmp = $("cmp");
+    const set = (before) => {
+      cmp.classList.toggle("show-before", before);
+      $("baBefore").classList.toggle("on", before);
+      $("baAfter").classList.toggle("on", !before);
+      $("cmpTag").textContent = before ? "przed" : "po";
+    };
+    $("baBefore").onclick = () => set(true);
+    $("baAfter").onclick = () => set(false);
+    cmp.onclick = () => set(!cmp.classList.contains("show-before"));
   }
   const active = () => state.history.find((x) => x.id === state.activeId);
 
