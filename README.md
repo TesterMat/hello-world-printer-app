@@ -1,4 +1,4 @@
-# Pokój Studio
+# Edyta Studio
 
 Wizualizacje wnętrz: wrzucasz zdjęcie pokoju, wklejasz screenshot elementu
 (lampa, sofa, dywan…), piszesz „zamień lampę” i dostajesz nową wersję pokoju

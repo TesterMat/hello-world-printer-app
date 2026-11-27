@@ -2,237 +2,258 @@
 <html lang="pl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pokój Studio</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4efe9">
+<title>Edyta Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&display=swap" rel="stylesheet">
 <style>
   :root {
-    color-scheme: dark;
-    --bg: #1c1917; --panel: #26211f; --ink: #f2ebe6; --muted: #a99d96; --line: #3a3330;
-    --accent: #c46d7e; --accent-ink: #ffffff; --green: #8fa36a; --drop: #2d2725; --danger: #e07b72;
-    --stage: #141110; --shadow: none;
-    --header: 52px;
+    color-scheme: light;
+    --bg: #f4efe9;
+    --panel: #fdfaf6;
+    --ink: #2a2321;
+    --muted: #7d716b;
+    --line: #e6ddd4;
+    --soft: #f1ebe4;
+    --wine: #8b3a55;
+    --wine-ink: #ffffff;
+    --pink: #f5e1e6;
+    --pink-line: #ecc6d0;
+    --stage: #2b2624;
+    --danger: #b3413b;
+    --header: 72px;
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  .tools { display: flex; gap: 8px; flex-wrap: wrap; }
   html, body { height: 100%; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink); overflow-x: hidden;
+    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  svg { flex: 0 0 auto; }
+  button {
+    font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line);
+    border-radius: 12px; padding: 9px 16px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+  }
+  button:hover { border-color: #d6c8bc; }
+
+  /* ---------- nagłówek ---------- */
   header {
-    height: var(--header); display: flex; align-items: center; gap: 14px; padding: 0 16px;
-    border-bottom: 1px solid var(--line); background: var(--panel); position: relative; z-index: 10;
+    height: var(--header); display: flex; align-items: center; gap: 14px; padding: 0 28px;
+    background: var(--panel); border-bottom: 1px solid var(--line);
   }
-  header h1 { font-size: 17px; margin: 0; }
-  header h1 span { color: var(--accent); }
-  header .hint { margin-left: auto; }
+  .logo { width: 44px; height: 44px; border-radius: 12px; background: var(--wine); color: #fff; display: grid; place-items: center; }
+  .brand { font-family: "Fraunces", Georgia, serif; font-weight: 700; font-size: 30px; letter-spacing: -.5px; line-height: 1; white-space: nowrap; }
+  .brand span { color: var(--wine); }
+  .sub { color: var(--muted); font-size: 15px; margin-top: 4px; }
+  #keyState { margin-left: auto; font-size: 13px; color: var(--danger); text-align: right; }
 
-  /* ustawienia jako okienko pod ⚙️ */
-  .settingsPop { position: relative; }
-  .settingsPop summary { list-style: none; cursor: pointer; font-size: 20px; padding: 4px 6px; border-radius: 8px; }
-  .settingsPop summary::-webkit-details-marker { display: none; }
-  .settingsPop[open] summary { background: var(--drop); }
-  .settingsPop .pop {
-    position: absolute; right: 0; top: 40px; width: 300px; background: var(--panel); border: 1px solid var(--line);
-    border-radius: 12px; padding: 12px 14px; box-shadow: 0 12px 40px rgba(0,0,0,.18);
-  }
-
-  body { overflow-x: hidden; }
+  /* ---------- układ ---------- */
   main {
     height: calc(100vh - var(--header)); height: calc(100dvh - var(--header));
-    display: grid; grid-template-columns: 340px 1fr; gap: 14px; padding: 14px; overflow: hidden;
+    display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 28px; padding: 24px 28px; overflow: hidden;
   }
-  .side {
-    align-self: start; max-height: 100%;
-    display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto;
-    background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px; box-shadow: var(--shadow);
-  }
-  .step h2 { font-size: 11.5px; margin: 0 0 6px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
-  .step h2 .sp { flex: 1; }
-  .step + .step { border-top: 1px solid var(--line); padding-top: 10px; }
-  .drop {
-    border: 2px dashed var(--line); border-radius: 10px; background: var(--drop); color: var(--muted);
-    display: flex; align-items: center; justify-content: center; text-align: center; cursor: pointer;
-    padding: 6px; font-size: 13px; transition: border-color .15s, background .15s; overflow: hidden;
-  }
-  #roomDrop { height: 100px; }
-  #roomDrop.filled { height: auto; padding: 6px; justify-content: flex-start; gap: 10px; border-style: solid; }
-  #roomDrop.filled img { height: 64px; width: auto; max-width: 120px; object-fit: cover; }
-  #roomDrop.filled .change { color: var(--accent); font-weight: 600; font-size: 13px; }
-  #refDrop { height: 54px; }
-  .drop.over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--drop)); }
-  .drop img { max-width: 100%; max-height: 100%; border-radius: 6px; display: block; }
-  .drop small { display: block; font-size: 11.5px; }
-  button {
-    font: inherit; border: 1px solid var(--line); background: var(--panel); color: var(--ink);
-    border-radius: 9px; padding: 7px 11px; cursor: pointer;
-  }
-  button:hover { border-color: var(--accent); }
-  button.small { padding: 3px 8px; font-size: 12px; }
-  button.primary {
-    background: var(--accent); color: var(--accent-ink); border-color: var(--accent);
-    font-weight: 600; padding: 11px 14px; width: 100%; font-size: 15px;
-  }
-  button.primary:disabled { opacity: .55; cursor: progress; }
-  .linkrow { display: flex; gap: 6px; margin-top: 6px; }
-  .linkrow input { flex: 1; min-width: 0; padding: 6px 9px; font-size: 13px; }
-  .refs { display: flex; gap: 6px; margin-top: 6px; overflow-x: auto; }
-  .refs:empty { display: none; }
-  .ref { position: relative; flex: 0 0 64px; height: 64px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; }
-  .ref img { width: 100%; height: 100%; object-fit: contain; }
-  .x { position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; padding: 0; border-radius: 50%; font-size: 11px; line-height: 16px; background: rgba(0,0,0,.6); color: #fff; border: 0; }
-  textarea, input, select { width: 100%; font: inherit; color: var(--ink); background: var(--drop); border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; }
-  textarea { height: 96px; resize: vertical; line-height: 1.45; }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 0 10px; }
-  .chip { font-size: 12.5px; padding: 4px 10px; border-radius: 999px; background: var(--drop); white-space: nowrap; }
-  label { font-size: 12px; color: var(--muted); display: block; margin: 8px 0 3px; }
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }
-  .status { margin-top: 6px; font-size: 13px; color: var(--muted); min-height: 18px; }
-  .status.err { color: var(--danger); white-space: pre-wrap; }
-  .hint { font-size: 12px; color: var(--muted); }
-  .keyok { color: var(--green); font-weight: 600; }
 
-  /* prawa strona */
-  .stagewrap { display: flex; flex-direction: column; gap: 10px; min-height: 0; min-width: 0; }
-  .topbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 38px; }
-  .topbar .sp { flex: 1; }
-  .ba { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; background: var(--panel); }
-  .ba button { border: 0; border-radius: 999px; padding: 6px 20px; background: transparent; font-weight: 600; color: var(--muted); }
-  .ba button.on { background: var(--accent); color: var(--accent-ink); }
-  .stage { position: relative; flex: 1; min-height: 0; }
-  .viewer {
-    position: absolute; inset: 0; background: var(--stage); border-radius: 14px; padding: 10px; display: flex; align-items: center; justify-content: center; overflow: hidden;
+  /* ---------- lewa kolumna ---------- */
+  .side {
+    align-self: start; max-height: 100%; overflow-y: auto;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 20px 26px 16px;
   }
-  .viewer .empty { color: var(--muted); text-align: center; padding: 20px; }
+  .sec + .sec { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 16px; }
+  .sec h2 { font-size: 17px; margin: 0 0 12px; font-weight: 700; }
+  .sec h2 small { font-weight: 400; color: var(--muted); font-size: 15px; margin-left: 6px; }
+
+  .drop {
+    border: 1.5px dashed #d9cdc2; border-radius: 12px; background: var(--soft); color: var(--ink);
+    display: flex; align-items: center; justify-content: center; gap: 10px; text-align: center; cursor: pointer;
+    transition: border-color .15s, background .15s; padding: 10px;
+  }
+  .drop:hover, .drop.over { border-color: var(--wine); background: var(--pink); }
+  .drop .hintline { display: block; color: var(--muted); font-size: 12.5px; }
+  #roomDrop { min-height: 100px; flex-direction: column; gap: 4px; }
+  #roomDrop .lbl { display: inline-flex; align-items: center; gap: 8px; }
+  .room { display: flex; align-items: center; gap: 14px; border-radius: 12px; }
+  .room.over { outline: 2px dashed var(--wine); outline-offset: 4px; }
+  .room img { width: 96px; height: 80px; object-fit: cover; border-radius: 10px; }
+  .room .name { flex: 1; min-width: 0; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .room button { background: var(--soft); }
+  #refDrop { height: 56px; }
+
+  .refs { display: flex; gap: 8px; margin-top: 10px; overflow-x: auto; }
+  .refs:empty { display: none; }
+  .ref { position: relative; flex: 0 0 64px; height: 64px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #fff; }
+  .ref img { width: 100%; height: 100%; object-fit: contain; }
+  .x { position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; padding: 0; justify-content: center; border-radius: 50%; font-size: 11px; background: rgba(0,0,0,.6); color: #fff; border: 0; }
+  .linkbtn { background: none; border: 0; padding: 8px 0 0; color: var(--muted); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+  .linkrow { display: flex; gap: 8px; margin-top: 8px; }
+  .linkrow input { flex: 1; min-width: 0; }
+
+  textarea, input {
+    width: 100%; font: inherit; color: var(--ink); background: var(--soft); border: 1px solid var(--line);
+    border-radius: 12px; padding: 12px 14px;
+  }
+  textarea:focus, input:focus { outline: 2px solid var(--pink-line); outline-offset: 0; border-color: var(--pink-line); }
+  textarea { height: clamp(96px, 15vh, 140px); resize: vertical; font-size: 16px; line-height: 1.5; }
+  textarea::placeholder, input::placeholder { color: #a3968e; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 14px; }
+  .chip { border-radius: 999px; padding: 7px 16px; background: transparent; border-color: #dcd0c5; }
+  .chip:hover { background: var(--pink); border-color: var(--pink-line); }
+  .go {
+    width: 100%; justify-content: center; padding: 15px; font-size: 17px; font-weight: 700;
+    background: var(--wine); color: var(--wine-ink); border-color: var(--wine); border-radius: 14px;
+  }
+  .go:hover { background: #7a3049; border-color: #7a3049; }
+  .go:disabled { opacity: .6; cursor: progress; }
+  .status { margin-top: 10px; font-size: 13.5px; color: var(--muted); min-height: 18px; }
+  .status.err { color: var(--danger); white-space: pre-wrap; }
+  #codeBox { margin-bottom: 12px; }
+  #codeBox label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+
+  /* ---------- prawa strona ---------- */
+  .stagewrap { display: flex; flex-direction: column; gap: 18px; min-height: 0; min-width: 0; }
+  .topbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 50px; }
+  .topbar .sp { flex: 1; }
+  .seg { display: inline-flex; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 5px; }
+  .seg button { border: 0; background: transparent; border-radius: 10px; padding: 8px 22px; color: var(--muted); font-size: 16px; }
+  .seg button.on { background: var(--pink); color: var(--wine); font-weight: 700; }
+  .tools { display: flex; gap: 10px; align-items: center; }
+  .tools button { padding: 11px 18px; font-size: 16px; }
+  .use { background: var(--pink); color: var(--wine); border-color: var(--pink-line); font-weight: 700; }
+  .use:hover { background: #f0d3db; border-color: var(--pink-line); }
+  .more { position: relative; }
+  .more summary { list-style: none; cursor: pointer; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; background: var(--panel); line-height: 1; font-size: 18px; color: var(--muted); }
+  .more summary::-webkit-details-marker { display: none; }
+  .more .menu { position: absolute; right: 0; top: 50px; z-index: 5; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px; min-width: 200px; box-shadow: 0 12px 40px rgba(60,40,30,.15); }
+  .more .menu button { display: flex; width: 100%; border: 0; background: transparent; padding: 9px 12px; }
+  .more .menu button:hover { background: var(--soft); }
+
+  .stage { position: relative; flex: 1; min-height: 0; }
+  .viewer { position: absolute; inset: 0; background: var(--stage); border-radius: 18px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+  .viewer .empty { color: #b9ada6; text-align: center; padding: 24px; max-width: 420px; }
   .viewer > img, .compare { width: 100%; height: 100%; }
   .viewer > img { object-fit: contain; }
   .compare { position: relative; cursor: pointer; user-select: none; }
   .compare img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
   .compare .before { opacity: 0; transition: opacity .2s; }
   .compare.show-before .before { opacity: 1; }
-  .versions { flex: 0 0 auto; }
-  .versions h3 { margin: 0 0 6px; font-size: 11.5px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); font-weight: 600; }
-  .history { display: flex; gap: 8px; overflow-x: auto; padding: 2px; }
-  .hist { flex: 0 0 96px; height: 60px; border-radius: 8px; overflow: hidden; cursor: pointer; opacity: .75; border: 2px solid transparent; transition: opacity .15s; }
-  .hist:hover { opacity: 1; }
-  .hist.active { border-color: var(--accent); opacity: 1; }
-  .hist img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  button.main { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
-  .more { position: relative; }
-  .more summary { list-style: none; cursor: pointer; border: 1px solid var(--line); border-radius: 9px; padding: 7px 12px; background: var(--panel); }
-  .more summary::-webkit-details-marker { display: none; }
-  .more .menu { position: absolute; right: 0; top: 40px; z-index: 5; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 4px; min-width: 190px; box-shadow: 0 12px 40px rgba(0,0,0,.35); }
-  .more .menu button { display: block; width: 100%; text-align: left; border: 0; background: transparent; padding: 8px 10px; }
-  .more .menu button:hover { background: var(--drop); }
-  .spinner { width: 38px; height: 38px; border: 4px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 10px; }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  .overlay { position: absolute; inset: 0; background: color-mix(in srgb, var(--panel) 75%, transparent); display: none; align-items: center; justify-content: center; text-align: center; border-radius: 14px; z-index: 2; }
+  .overlay { position: absolute; inset: 0; border-radius: 18px; background: rgba(43,38,36,.72); color: #f4ece7; display: none; align-items: center; justify-content: center; text-align: center; z-index: 2; }
   .overlay.on { display: flex; }
+  .spinner { width: 40px; height: 40px; border: 4px solid rgba(255,255,255,.25); border-top-color: #f5e1e6; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 12px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
 
-  /* telefon / wąski ekran: zwykłe przewijanie */
+  .versions { display: flex; align-items: center; gap: 22px; flex: 0 0 auto; min-width: 0; }
+  .versions h3 { margin: 0; font-size: 19px; font-weight: 700; }
+  .history { display: flex; gap: 12px; overflow-x: auto; padding: 2px; min-width: 0; }
+  .hist { flex: 0 0 150px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); padding: 5px; cursor: pointer; }
+  .hist.active { border: 2px solid var(--wine); padding: 4px; }
+  .hist img { width: 100%; height: 76px; object-fit: cover; border-radius: 8px; display: block; }
+  .hist span { display: block; padding: 4px 6px 1px; font-size: 14px; }
+
+  /* ---------- telefon ---------- */
   @media (max-width: 860px) {
-    main { height: auto; grid-template-columns: 1fr; overflow: visible; padding: 10px; }
-    .side { overflow: visible; }
-    .stage { flex: none; height: 62vw; min-height: 240px; }
-    header .hint { display: none; }
+    :root { --header: 60px; }
+    header { padding: 0 16px; gap: 10px; }
+    .logo { width: 36px; height: 36px; border-radius: 10px; }
+    .brand { font-size: 23px; }
+    .sub { display: none; }
+    #keyState { font-size: 12px; }
+    main { height: auto; display: flex; flex-direction: column; gap: 18px; padding: 16px; overflow: visible; }
+    .side { max-height: none; padding: 18px; }
+    .stage { flex: none; height: 64vw; min-height: 220px; }
+    .topbar { gap: 8px; }
+    .tools { flex-wrap: wrap; }
+    .tools button, .seg button { font-size: 15px; padding: 9px 14px; }
+    .versions { gap: 12px; }
+    .versions h3 { font-size: 16px; }
+    .hist { flex-basis: 120px; }
+    .hist img { height: 62px; }
   }
 </style>
 </head>
 <body>
 <header>
-  <h1>Pokój <span>Studio</span></h1>
-  <div class="hint" id="keyState"></div>
-  <details class="settingsPop" id="settings">
-    <summary title="Ustawienia">⚙️</summary>
-    <div class="pop">
-      <div id="codeBox" hidden>
-        <label for="accessCode">Kod dostępu</label>
-        <input id="accessCode" type="password" placeholder="kod z linku" autocomplete="off">
-        <div class="hint">Najprościej: otwórz jeszcze raz link, który dostałaś.</div>
-      </div>
-      <div class="grid2">
-        <div>
-          <label for="quality">Jakość</label>
-          <select id="quality">
-            <option value="low">niska</option>
-            <option value="medium" selected>średnia</option>
-            <option value="high">wysoka</option>
-          </select>
-        </div>
-        <div>
-          <label for="size">Format</label>
-          <select id="size">
-            <option value="auto" selected>jak zdjęcie pokoju</option>
-            <option value="1536x1024">poziomy</option>
-            <option value="1024x1024">kwadrat</option>
-            <option value="1024x1536">pionowy</option>
-          </select>
-        </div>
-        <div>
-          <label for="fidelity">Wierność</label>
-          <select id="fidelity">
-            <option value="high" selected>wysoka</option>
-            <option value="low">normalna</option>
-          </select>
-        </div>
-      </div>
-    </div>
-  </details>
+  <div class="logo" aria-hidden="true">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11V8a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3"/><path d="M3 13a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M6 18v1.5M18 18v1.5"/></svg>
+  </div>
+  <div class="brand">Edyta <span>Studio</span></div>
+  <div class="sub">Symulacja</div>
+  <div id="keyState"></div>
 </header>
 
 <main>
   <aside class="side">
-    <div class="step">
-      <h2>1. Pokój <span class="sp"></span>
-        <button class="small" id="pasteRoom" title="Wklej ze schowka">📋 Wklej</button>
-      </h2>
+    <section class="sec">
+      <h2>Zdjęcie pokoju</h2>
       <div class="drop" id="roomDrop" tabindex="0">
-        <div>Przeciągnij, kliknij albo <b>Ctrl+V</b><small>zdjęcie / wizualizacja pokoju</small></div>
+        <span class="lbl">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-9 9"/></svg>
+          Dodaj zdjęcie pokoju
+        </span>
+        <span class="hintline">kliknij, przeciągnij albo wklej (Ctrl+V)</span>
+      </div>
+      <div class="room" id="roomRow" hidden>
+        <img id="roomThumb" alt="pokój">
+        <div class="name" id="roomName">Twój pokój</div>
+        <button id="changeRoom">Zmień</button>
       </div>
       <input type="file" id="roomFile" accept="image/*" hidden>
-    </div>
+    </section>
 
-    <div class="step">
-      <h2>2. Element <span class="sp"></span>
-        <button class="small" id="pasteRef" title="Wklej ze schowka">📋 Wklej</button>
-      </h2>
+    <section class="sec">
+      <h2>Element <small>opcjonalnie</small></h2>
       <div class="drop" id="refDrop" tabindex="0">
-        <div>Screenshot lampy, sofy… <small>przeciągnij, kliknij albo wklej</small></div>
-      </div>
-      <div class="linkrow">
-        <input id="productUrl" type="url" inputmode="url" placeholder="…albo link do produktu">
-        <button class="small" id="fetchProduct">Pobierz</button>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4H6a3 3 0 0 0-3 3v11a3 3 0 0 0 3 3h11a3 3 0 0 0 3-3v-7"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m20 15-4.5-4.5L6 20"/><path d="M19 2v6M16 5h6"/></svg>
+        <span id="refLabel">Dodaj zdjęcie elementu</span>
       </div>
       <div class="refs" id="refs"></div>
+      <button class="linkbtn" id="showLink">lub wklej link do produktu</button>
+      <div class="linkrow" id="linkRow" hidden>
+        <input id="productUrl" type="url" inputmode="url" placeholder="https://…">
+        <button id="fetchProduct">Pobierz</button>
+      </div>
       <input type="file" id="refFile" accept="image/*" multiple hidden>
-    </div>
+    </section>
 
-    <div class="step">
-      <h2>3. Co zmienić?</h2>
-      <textarea id="prompt" rows="4" placeholder="Opisz zmianę, np. „Zamień lampę sufitową na tę z obrazka”" title="Ctrl/⌘ + Enter = wyślij"></textarea>
+    <section class="sec">
+      <h2>Co zmienić?</h2>
+      <div id="codeBox" hidden>
+        <label for="accessCode">Kod dostępu (jest w linku, który dostałaś)</label>
+        <input id="accessCode" type="password" autocomplete="off">
+      </div>
+      <textarea id="prompt" placeholder="Np. zamień lampę sufitową na prostą, kremową lampę"></textarea>
       <div class="chips" id="chips"></div>
-      <button class="primary" id="go">✨ Zmień pokój</button>
+      <button class="go" id="go">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.6L18.5 9.5l-4.7 1.9L12 16l-1.8-4.6L5.5 9.5l4.7-1.9z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>
+        Zmień pokój
+      </button>
       <div class="status" id="status"></div>
-    </div>
+    </section>
   </aside>
 
-  <section class="stagewrap">
+  <section class="stagewrap" id="stageWrap">
     <div class="topbar">
-      <div class="ba" id="baBar" hidden><button id="baBefore">Przed</button><button id="baAfter" class="on">Po</button></div>
+      <div class="seg" id="baBar" hidden><button id="baBefore">Przed</button><button id="baAfter" class="on">Po</button></div>
       <span class="sp"></span>
-      <div id="toolbar" class="tools" hidden>
-        <button id="useAsRoom" class="main" title="Ta wersja staje się pokojem do dalszych zmian">Użyj tej wersji</button>
-        <button id="download">Pobierz</button>
+      <div class="tools" id="toolbar" hidden>
+        <button class="use" id="useAsRoom" title="Ta wersja staje się pokojem do dalszych zmian">Użyj tej wersji</button>
+        <button id="download">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"/></svg>
+          Pobierz
+        </button>
         <details class="more" id="moreMenu">
           <summary title="Więcej">⋯</summary>
           <div class="menu">
-            <button id="copyImg">📋 Kopiuj obraz</button>
-            <button id="clearHistory">🗑 Wyczyść wersje</button>
+            <button id="copyImg">Kopiuj obraz</button>
+            <button id="clearHistory">Wyczyść wersje</button>
           </div>
         </details>
       </div>
     </div>
     <div class="stage">
       <div class="viewer" id="viewer">
-        <div class="empty">Wrzuć zdjęcie pokoju po lewej, dodaj element i napisz, co zmienić.<br>Wynik pojawi się tutaj.</div>
+        <div class="empty">Dodaj zdjęcie pokoju, opcjonalnie element, i napisz, co zmienić. Wynik pojawi się tutaj.</div>
       </div>
       <div class="overlay" id="overlay"><div><div class="spinner"></div><div id="overlayText">Projektuję… (zwykle 20–60 s)</div></div></div>
     </div>
@@ -247,20 +268,20 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const MAX_SIDE = 2048;
+  const isPhone = () => matchMedia("(max-width: 860px)").matches;
 
   const state = {
-    room: null,        // {blob, url}
+    room: null,        // {blob, url, name}
     refs: [],          // [{blob, url}]
-    history: [],       // [{id, beforeUrl, afterUrl, beforeBlob, afterBlob, prompt, ts}]
+    history: [],       // [{id, beforeBlob, afterBlob, beforeUrl, afterUrl, prompt, ts}]
     activeId: null,
   };
 
-  // ---------- storage helpers (wszystko w try/catch) ----------
+  // ---------- pamięć przeglądarki (zawsze w try/catch) ----------
   const ls = {
     get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch { return d; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch {} },
   };
-
   let dbp = null;
   function db() {
     if (dbp) return dbp;
@@ -294,33 +315,34 @@
 
   // ---------- obrazki ----------
   async function normalize(blob) {
-    // Konwersja do PNG + zmniejszenie, żeby API przyjęło każdy screenshot.
+    // JPEG, max 2048 px, przezroczyste tło → białe (żeby API przyjęło każdy screenshot)
     const url = URL.createObjectURL(blob);
     try {
-      const img = await new Promise((res, rej) => {
-        const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url;
-      });
+      const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
       let w = img.naturalWidth, h = img.naturalHeight;
       const s = Math.min(1, MAX_SIDE / Math.max(w, h));
       w = Math.round(w * s); h = Math.round(h * s);
       const c = document.createElement("canvas"); c.width = w; c.height = h;
       const ctx = c.getContext("2d");
-      ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, w, h); // przezroczyste tła produktów → białe
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, w, h);
       ctx.drawImage(img, 0, 0, w, h);
-      const out = await new Promise((res) => c.toBlob(res, "image/jpeg", 0.9));
-      return out;
+      return await new Promise((res) => c.toBlob(res, "image/jpeg", 0.9));
     } finally { URL.revokeObjectURL(url); }
   }
   const wrap = (blob) => ({ blob, url: URL.createObjectURL(blob) });
+  const niceName = (f) => {
+    const n = (f && f.name ? f.name : "").replace(/\.[a-z0-9]+$/i, "").replace(/[_-]+/g, " ").trim();
+    return n && !/\d/.test(n) && !/^(image|img|screenshot|zrzut|photo|pasted)/i.test(n) && n.length < 30 ? n : "Twój pokój";
+  };
 
-  function useRoomBlob(b, persist = true) {
+  function useRoomBlob(b, name = "Twój pokój", persist = true) {
     if (state.room) URL.revokeObjectURL(state.room.url);
-    state.room = wrap(b);
+    state.room = { ...wrap(b), name };
     renderRoom();
-    if (persist) dbPut({ id: "__room", blob: b, ts: 0 });
+    if (persist) dbPut({ id: "__room", blob: b, name, ts: 0 });
   }
-  async function setRoom(blob) {
-    useRoomBlob(await normalize(blob));
+  async function setRoom(file) {
+    useRoomBlob(await normalize(file), niceName(file));
     if (!state.activeId) renderViewerSingle(state.room.url);
   }
   async function addRef(blob) {
@@ -329,11 +351,10 @@
   }
 
   function renderRoom() {
-    const d = $("roomDrop");
-    d.classList.toggle("filled", !!state.room);
-    d.innerHTML = state.room
-      ? `<img src="${state.room.url}" alt="pokój"><span class="change">Zmień zdjęcie</span>`
-      : `<div>Przeciągnij, kliknij albo <b>Ctrl+V</b><small>zdjęcie / wizualizacja pokoju</small></div>`;
+    const has = !!state.room;
+    $("roomDrop").hidden = has;
+    $("roomRow").hidden = !has;
+    if (has) { $("roomThumb").src = state.room.url; $("roomName").textContent = state.room.name || "Twój pokój"; }
   }
   function renderRefs() {
     const box = $("refs"); box.innerHTML = "";
@@ -343,48 +364,41 @@
       el.querySelector("button").onclick = () => { URL.revokeObjectURL(r.url); state.refs.splice(i, 1); renderRefs(); };
       box.appendChild(el);
     });
+    $("refLabel").textContent = state.refs.length ? "Dodaj kolejny element" : "Dodaj zdjęcie elementu";
   }
 
-  // ---------- drop / klik / wklejanie ----------
-  function wireDrop(zone, input, handler) {
-    zone.addEventListener("click", (e) => { if (e.target.tagName !== "BUTTON") input.click(); });
-    zone.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.click(); } });
-    input.addEventListener("change", async () => {
-      for (const f of input.files) await handler(f);
-      input.value = "";
-    });
+  // ---------- wybieranie / przeciąganie / wklejanie ----------
+  function wireDrop(zone, handler, input) {
+    if (input) {
+      zone.addEventListener("click", () => input.click());
+      zone.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.click(); } });
+    }
     ["dragenter", "dragover"].forEach((ev) => zone.addEventListener(ev, (e) => { e.preventDefault(); zone.classList.add("over"); }));
     ["dragleave", "drop"].forEach((ev) => zone.addEventListener(ev, () => zone.classList.remove("over")));
     zone.addEventListener("drop", async (e) => {
       e.preventDefault();
-      const files = [...(e.dataTransfer?.files || [])].filter((f) => f.type.startsWith("image/"));
-      for (const f of files) await handler(f);
+      for (const f of [...(e.dataTransfer?.files || [])].filter((f) => f.type.startsWith("image/"))) await handler(f);
     });
   }
-  wireDrop($("roomDrop"), $("roomFile"), setRoom);
-  wireDrop($("refDrop"), $("refFile"), addRef);
-
-  async function readClipboardImage() {
-    if (!navigator.clipboard?.read) throw new Error("Ta przeglądarka nie pozwala czytać schowka przyciskiem — użyj Ctrl+V / ⌘V.");
-    const items = await navigator.clipboard.read();
-    for (const it of items) {
-      const t = it.types.find((x) => x.startsWith("image/"));
-      if (t) return await it.getType(t);
-    }
-    throw new Error("W schowku nie ma obrazka.");
+  function wireInput(input, handler) {
+    input.addEventListener("change", async () => { for (const f of input.files) await handler(f); input.value = ""; });
   }
-  $("pasteRoom").onclick = async (e) => { e.stopPropagation(); try { await setRoom(await readClipboardImage()); } catch (err) { setStatus(err.message, true); } };
-  $("pasteRef").onclick = async (e) => { e.stopPropagation(); try { await addRef(await readClipboardImage()); } catch (err) { setStatus(err.message, true); } };
+  wireDrop($("roomDrop"), setRoom, $("roomFile"));
+  wireDrop($("roomRow"), setRoom);            // przeciągnięcie na miniaturę też podmienia pokój
+  wireDrop($("refDrop"), addRef, $("refFile"));
+  wireInput($("roomFile"), setRoom);
+  wireInput($("refFile"), addRef);
+  $("changeRoom").onclick = () => $("roomFile").click();
 
+  $("showLink").onclick = () => { $("showLink").hidden = true; $("linkRow").hidden = false; $("productUrl").focus(); };
   async function fetchProduct(url) {
     url = (url || $("productUrl").value).trim();
     if (!url) return setStatus("Wklej link do produktu.", true);
-    const code = $("accessCode").value.trim();
     const btn = $("fetchProduct"); btn.disabled = true; btn.textContent = "Pobieram…";
     setStatus("Pobieram zdjęcie produktu ze sklepu…");
     try {
       const r = await fetch("/api/product-image", {
-        method: "POST", headers: { "content-type": "application/json", "X-Access-Code": code }, body: JSON.stringify({ url }),
+        method: "POST", headers: { "content-type": "application/json", "X-Access-Code": code() }, body: JSON.stringify({ url }),
       });
       if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || `Błąd (${r.status})`); }
       await addRef(await r.blob());
@@ -401,8 +415,10 @@
     if (!files.length) {
       const text = (e.clipboardData?.getData("text") || "").trim();
       const inField = ["INPUT", "TEXTAREA"].includes(document.activeElement?.tagName);
-      if (!inField && /^https?:\/\/\S+$/.test(text) && state.room) { e.preventDefault(); $("productUrl").value = text; fetchProduct(text); }
-      return; // zwykły tekst — niech wkleja się normalnie
+      if (!inField && /^https?:\/\/\S+$/.test(text) && state.room) {
+        e.preventDefault(); $("showLink").hidden = true; $("linkRow").hidden = false; $("productUrl").value = text; fetchProduct(text);
+      }
+      return;
     }
     e.preventDefault();
     const active = document.activeElement;
@@ -415,13 +431,11 @@
     setStatus(state.room && state.refs.length ? "Wklejono. Teraz napisz, co zmienić." : "Wklejono.");
   });
 
-  // ---------- szybkie komendy ----------
+  // ---------- szybkie polecenia ----------
   const CHIPS = [
     ["Zamień lampę", "Zamień lampę sufitową na tę z obrazka"],
     ["Dodaj dywan", "Połóż dywan z obrazka na podłodze pod stolikiem"],
     ["Zmień kolor ścian", "Zmień kolor ścian na "],
-    ["Zamień sofę", "Zamień sofę na tę z obrazka"],
-    ["Wstaw element", "Wstaw ten element w pasującym miejscu"],
   ];
   CHIPS.forEach(([label, text]) => {
     const b = document.createElement("button"); b.className = "chip"; b.textContent = label; b.title = text;
@@ -429,36 +443,21 @@
     $("chips").appendChild(b);
   });
 
-  // ---------- ustawienia ----------
-  const settingsIds = ["quality", "size", "fidelity"];
-  // Kod dostępu może przyjść w linku: .../#kod=XYZ — zapisujemy i czyścimy adres.
+  // ---------- kod dostępu (z linku …/#kod=XYZ) ----------
   const hashCode = new URLSearchParams(location.hash.slice(1)).get("kod");
   if (hashCode) { ls.set("ps.code", hashCode); try { history.replaceState(null, "", location.pathname + location.search); } catch {} }
   $("accessCode").value = ls.get("ps.code", "");
-  settingsIds.forEach((id) => { const v = ls.get("ps." + id, null); if (v) $(id).value = v; $(id).onchange = () => ls.set("ps." + id, $(id).value); });
+  const code = () => $("accessCode").value.trim();
   let checkTimer = null;
-  $("accessCode").oninput = () => { ls.set("ps.code", $("accessCode").value.trim()); clearTimeout(checkTimer); checkTimer = setTimeout(keyState, 400); };
+  $("accessCode").oninput = () => { ls.set("ps.code", code()); clearTimeout(checkTimer); checkTimer = setTimeout(keyState, 400); };
   async function keyState() {
-    const code = $("accessCode").value.trim();
     let ok = false;
-    if (code) {
-      try {
-        const r = await fetch("/api/check", { headers: { "X-Access-Code": code } });
-        ok = r.ok;
-        if (ok) {
-          const info = await r.json().catch(() => ({}));
-          const oai = info.provider === "openai";
-          ["quality", "fidelity"].forEach((id) => { $(id).closest("div").hidden = !oai; });
-        }
-      } catch {}
-    }
-    $("keyState").innerHTML = ok ? `<span class="keyok">● gotowe do pracy</span>` : `otwórz aplikację z linku, który dostałaś`;
+    if (code()) { try { ok = (await fetch("/api/check", { headers: { "X-Access-Code": code() } })).ok; } catch {} }
+    $("keyState").textContent = ok ? "" : "Otwórz aplikację z linku, który dostałaś";
     $("codeBox").hidden = ok;
-    if (!ok) $("settings").open = true;
   }
   keyState();
 
-  // ---------- status ----------
   function setStatus(msg, err = false) { const s = $("status"); s.textContent = msg || ""; s.classList.toggle("err", !!err); }
 
   // ---------- generowanie ----------
@@ -477,15 +476,20 @@
     parts.push("Photorealistic result.", "Instruction (in Polish): " + userText);
     return parts.join("\n");
   }
-
-  async function callServer({ code, prompt, images, quality, size, fidelity }) {
+  function b64ToBlob(b64) {
+    const bin = atob(b64); const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    const type = arr[0] === 0xff && arr[1] === 0xd8 ? "image/jpeg" : arr[0] === 0x52 && arr[1] === 0x49 ? "image/webp" : "image/png";
+    return new Blob([arr], { type });
+  }
+  async function callServer(prompt, images) {
     const fd = new FormData();
     fd.append("prompt", prompt);
     images.forEach((b, i) => fd.append("image[]", b, `image${i + 1}.jpg`));
-    fd.append("quality", quality);
-    fd.append("size", size);
-    fd.append("input_fidelity", fidelity);
-    const r = await fetch("/api/edit", { method: "POST", headers: { "X-Access-Code": code }, body: fd });
+    fd.append("quality", "medium");
+    fd.append("size", "auto");
+    fd.append("input_fidelity", "high");
+    const r = await fetch("/api/edit", { method: "POST", headers: { "X-Access-Code": code() }, body: fd });
     let j = null; try { j = await r.json(); } catch {}
     if (!r.ok) {
       if (r.status === 401) { keyState(); throw new Error("Link wygasł albo jest niepełny — otwórz jeszcze raz link, który dostałaś."); }
@@ -494,32 +498,22 @@
     if (!j?.b64) throw new Error("Serwer nie zwrócił obrazka.");
     return b64ToBlob(j.b64);
   }
-  function b64ToBlob(b64) {
-    const bin = atob(b64); const arr = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-    const type = arr[0] === 0xff && arr[1] === 0xd8 ? "image/jpeg" : arr[0] === 0x52 && arr[1] === 0x49 ? "image/webp" : "image/png";
-    return new Blob([arr], { type });
-  }
 
   let busy = false;
   async function generate() {
     if (busy) return;
-    const code = $("accessCode").value.trim();
     const text = $("prompt").value.trim();
-    if (!code) { $("settings").open = true; return setStatus("Otwórz aplikację z linku, który dostałaś.", true); }
-    if (!state.room) return setStatus("Dodaj zdjęcie pokoju (krok 1).", true);
-    if (!text) return setStatus("Napisz, co zmienić (krok 3).", true);
+    if (!code()) { $("codeBox").hidden = false; return setStatus("Otwórz aplikację z linku, który dostałaś.", true); }
+    if (!state.room) return setStatus("Najpierw dodaj zdjęcie pokoju.", true);
+    if (!text) { $("prompt").focus(); return setStatus("Napisz, co zmienić.", true); }
 
     busy = true; $("go").disabled = true; $("overlay").classList.add("on"); setStatus("");
+    if (isPhone()) $("stageWrap").scrollIntoView({ behavior: "smooth", block: "start" });
     const t0 = Date.now();
     const tick = setInterval(() => { $("overlayText").textContent = `Projektuję… ${Math.round((Date.now() - t0) / 1000)} s (zwykle 20–60 s)`; }, 1000);
     try {
       const before = state.room.blob;
-      const after = await callServer({
-        code, prompt: buildPrompt(text, state.refs.length),
-        images: [before, ...state.refs.map((r) => r.blob)],
-        quality: $("quality").value, size: $("size").value, fidelity: $("fidelity").value,
-      });
+      const after = await callServer(buildPrompt(text, state.refs.length), [before, ...state.refs.map((r) => r.blob)]);
       const item = { id: Date.now().toString(36), beforeBlob: before, afterBlob: after, prompt: text, ts: Date.now() };
       addHistory(item, true);
       dbPut(item);
@@ -528,12 +522,13 @@
       setStatus(err.message === "Failed to fetch" ? "Brak połączenia z serwerem — sprawdź internet." : err.message, true);
     } finally {
       clearInterval(tick); busy = false; $("go").disabled = false; $("overlay").classList.remove("on");
+      $("overlayText").textContent = "Projektuję… (zwykle 20–60 s)";
     }
   }
   $("go").onclick = generate;
   $("prompt").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) generate(); });
 
-  // ---------- historia + podgląd ----------
+  // ---------- wersje + podgląd ----------
   function addHistory(item, select) {
     item.beforeUrl = URL.createObjectURL(item.beforeBlob);
     item.afterUrl = URL.createObjectURL(item.afterBlob);
@@ -544,10 +539,11 @@
   function renderHistory() {
     $("histCard").hidden = !state.history.length;
     const h = $("history"); h.innerHTML = "";
-    state.history.forEach((it) => {
+    const n = state.history.length;
+    state.history.forEach((it, i) => {
       const el = document.createElement("div");
       el.className = "hist" + (it.id === state.activeId ? " active" : "");
-      el.innerHTML = `<img src="${it.afterUrl}" alt="">`;
+      el.innerHTML = `<img src="${it.afterUrl}" alt=""><span>Wersja ${n - i}</span>`;
       el.title = it.prompt;
       el.onclick = () => show(it.id);
       h.appendChild(el);
@@ -584,42 +580,51 @@
   }
   const active = () => state.history.find((x) => x.id === state.activeId);
 
-  $("useAsRoom").onclick = async () => {
+  $("useAsRoom").onclick = () => {
     const it = active(); if (!it) return;
-    useRoomBlob(it.afterBlob);
+    useRoomBlob(it.afterBlob, state.room?.name || "Twój pokój");
     state.refs.forEach((r) => URL.revokeObjectURL(r.url)); state.refs = []; renderRefs();
-    renderRoom(); $("prompt").value = ""; $("prompt").focus();
-    setStatus("Ta wersja jest teraz pokojem bazowym — wklej kolejny element i pisz dalej.");
+    $("prompt").value = ""; $("prompt").focus();
+    setStatus("Ta wersja jest teraz pokojem — dodaj kolejny element i pisz dalej.");
   };
   $("download").onclick = () => {
     const it = active(); if (!it) return;
-    const a = document.createElement("a"); a.href = it.afterUrl; a.download = `pokoj-${it.id}.png`; a.click();
+    const ext = it.afterBlob.type === "image/jpeg" ? "jpg" : "png";
+    const a = document.createElement("a"); a.href = it.afterUrl; a.download = `edyta-studio-${it.id}.${ext}`; a.click();
   };
   const closeMenu = () => { $("moreMenu").open = false; };
-  document.addEventListener("click", (e) => { if (!$("moreMenu").contains(e.target)) closeMenu(); if (!$("settings").contains(e.target)) $("settings").open = false; });
+  document.addEventListener("click", (e) => { if (!$("moreMenu").contains(e.target)) closeMenu(); });
   $("copyImg").onclick = async () => {
     closeMenu();
     const it = active(); if (!it) return;
-    try { await navigator.clipboard.write([new ClipboardItem({ "image/png": it.afterBlob })]); setStatus("Skopiowano — możesz wkleić np. na WhatsAppie."); }
-    catch { setStatus("Nie udało się skopiować — użyj „Pobierz”.", true); }
+    try {
+      let blob = it.afterBlob;
+      if (blob.type !== "image/png") { // schowek przyjmuje pewnie tylko PNG
+        const bmp = await createImageBitmap(blob);
+        const c = document.createElement("canvas"); c.width = bmp.width; c.height = bmp.height;
+        c.getContext("2d").drawImage(bmp, 0, 0);
+        blob = await new Promise((res) => c.toBlob(res, "image/png"));
+      }
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+      setStatus("Skopiowano — możesz wkleić np. na WhatsAppie.");
+    } catch { setStatus("Nie udało się skopiować — użyj „Pobierz”.", true); }
   };
   $("clearHistory").onclick = async () => {
     closeMenu();
     if (!confirm("Usunąć wszystkie zapisane wersje?")) return;
     state.history.forEach((it) => { URL.revokeObjectURL(it.beforeUrl); URL.revokeObjectURL(it.afterUrl); });
     state.history = []; state.activeId = null; await dbClear(); renderHistory();
-    if (state.room) dbPut({ id: "__room", blob: state.room.blob, ts: 0 });
+    if (state.room) dbPut({ id: "__room", blob: state.room.blob, name: state.room.name, ts: 0 });
     $("toolbar").hidden = true;
     if (state.room) renderViewerSingle(state.room.url);
   };
 
-  // wczytaj zapisaną historię
+  // ---------- start: wczytaj zapisany pokój i wersje ----------
   dbAll().then((items) => {
     const saved = items.find((it) => it.id === "__room");
-    const hist = items.filter((it) => it.id !== "__room");
-    hist.sort((a, b) => a.ts - b.ts).forEach((it) => addHistory(it, false));
-    if (saved?.blob) useRoomBlob(saved.blob, false);
-    else if (state.history[0]) useRoomBlob(state.history[0].afterBlob); // starsze zapisy: ostatnia wersja jako pokój
+    items.filter((it) => it.id !== "__room").sort((a, b) => a.ts - b.ts).forEach((it) => addHistory(it, false));
+    if (saved?.blob) useRoomBlob(saved.blob, saved.name || "Twój pokój", false);
+    else if (state.history[0]) useRoomBlob(state.history[0].afterBlob);
     if (state.history[0]) show(state.history[0].id);
     else if (state.room) renderViewerSingle(state.room.url);
   });
