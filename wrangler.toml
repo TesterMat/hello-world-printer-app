@@ -15,9 +15,17 @@ PROVIDER = "gemini"                      # "gemini" albo "openai"
 GEMINI_MODEL = "gemini-2.5-flash-image"  # Nano Banana
 OPENAI_MODEL = "gpt-image-1"
 
+# Limit: max 6 zapytań na minutę z jednego adresu IP
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 6
+  period = 60
+
 [observability]
 enabled = true
 
 # Sekrety ustawiasz komendami (nie wpisuj ich tutaj):
 #   npx wrangler secret put GEMINI_API_KEY
-#   npx wrangler secret put ACCESS_CODES

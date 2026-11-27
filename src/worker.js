@@ -4,7 +4,6 @@
 // Sekrety (npx wrangler secret put …, nigdy w kodzie):
 //   GEMINI_API_KEY  – klucz Google AI Studio (gdy PROVIDER = "gemini")
 //   OPENAI_API_KEY  – klucz OpenAI (gdy PROVIDER = "openai")
-//   ACCESS_CODES    – kody dostępu oddzielone przecinkami, np. "edyta-7Kq2,tester2-9xPz"
 // Zmienne (wrangler.toml):
 //   PROVIDER        – "gemini" (domyślnie) albo "openai"
 //   GEMINI_MODEL    – np. "gemini-2.5-flash-image"
@@ -32,21 +31,11 @@ const json = (data, status = 200) =>
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
   });
 
-function safeEqual(a, b) {
-  const ea = new TextEncoder().encode(a);
-  const eb = new TextEncoder().encode(b);
-  let diff = ea.length ^ eb.length;
-  for (let i = 0; i < Math.max(ea.length, eb.length); i++) diff |= (ea[i] ?? 0) ^ (eb[i] ?? 0);
-  return diff === 0;
-}
-
-function checkCode(request, env) {
-  const code = (request.headers.get("X-Access-Code") || "").trim();
-  if (!code) return false;
-  const codes = (env.ACCESS_CODES || "").split(",").map((c) => c.trim()).filter(Boolean);
-  let ok = false;
-  for (const c of codes) if (safeEqual(code, c)) ok = true;
-  return ok;
+// Prosty limit: kilka generowań na minutę z jednego adresu IP (chroni przed nadużyciem otwartej strony).
+async function overLimit(request, env) {
+  if (!env.RATE_LIMITER) return false;
+  const ip = request.headers.get("cf-connecting-ip") || "unknown";
+  try { const { success } = await env.RATE_LIMITER.limit({ key: ip }); return !success; } catch { return false; }
 }
 
 const provider = (env) => (env.PROVIDER || "gemini").toLowerCase();
@@ -255,8 +244,9 @@ export default {
     const url = new URL(request.url);
 
     if (url.pathname.startsWith("/api/")) {
-      if (!checkCode(request, env)) return json({ error: "Zły kod dostępu." }, 401);
       if (url.pathname === "/api/check" && request.method === "GET") return json({ ok: true, provider: provider(env) });
+      if (request.method === "POST" && (await overLimit(request, env)))
+        return json({ error: "Za dużo prób naraz — odczekaj minutę i spróbuj ponownie." }, 429);
       if (url.pathname === "/api/edit" && request.method === "POST") return handleEdit(request, env);
       if (url.pathname === "/api/product-image" && request.method === "POST") return handleProductImage(request);
       return json({ error: "Nie znaleziono." }, 404);

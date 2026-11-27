@@ -106,8 +106,6 @@
   .go:disabled { opacity: .6; cursor: progress; }
   .status { margin-top: 10px; font-size: 13.5px; color: var(--muted); min-height: 18px; }
   .status.err { color: var(--danger); white-space: pre-wrap; }
-  #codeBox { margin-bottom: 12px; }
-  #codeBox label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
 
   /* ---------- prawa strona ---------- */
   .stagewrap { display: flex; flex-direction: column; gap: 18px; min-height: 0; min-width: 0; }
@@ -220,7 +218,7 @@
       <div class="room" id="roomRow" hidden>
         <img id="roomThumb" alt="pokój">
         <div class="name" id="roomName">Twój pokój</div>
-        <button id="changeRoom">Zmień</button>
+        <button id="changeRoom">Inne zdjęcie</button>
       </div>
       <input type="file" id="roomFile" accept="image/*" hidden>
     </section>
@@ -242,15 +240,11 @@
 
     <section class="sec">
       <h2>Co zmienić?</h2>
-      <div id="codeBox" hidden>
-        <label for="accessCode">Kod dostępu (jest w linku, który dostałaś)</label>
-        <input id="accessCode" type="password" autocomplete="off">
-      </div>
       <textarea id="prompt" placeholder="Np. zamień lampę sufitową na prostą, kremową lampę"></textarea>
       <div class="chips" id="chips"></div>
       <button class="go" id="go">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.6L18.5 9.5l-4.7 1.9L12 16l-1.8-4.6L5.5 9.5l4.7-1.9z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>
-        Zmień pokój
+        Generuj
       </button>
       <div class="status" id="status"></div>
     </section>
@@ -445,7 +439,7 @@
     setStatus("Pobieram zdjęcie produktu ze sklepu…");
     try {
       const r = await fetch("/api/product-image", {
-        method: "POST", headers: { "content-type": "application/json", "X-Access-Code": code() }, body: JSON.stringify({ url }),
+        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url }),
       });
       if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || `Błąd (${r.status})`); }
       await addRef(await r.blob());
@@ -491,18 +485,8 @@
   });
 
   // ---------- kod dostępu (z linku …/#kod=XYZ) ----------
-  const hashCode = new URLSearchParams(location.hash.slice(1)).get("kod");
-  if (hashCode) { ls.set("ps.code", hashCode); try { history.replaceState(null, "", location.pathname + location.search); } catch {} }
-  $("accessCode").value = ls.get("ps.code", "");
-  const code = () => $("accessCode").value.trim();
-  let checkTimer = null;
-  $("accessCode").oninput = () => { ls.set("ps.code", code()); clearTimeout(checkTimer); checkTimer = setTimeout(keyState, 400); };
-  async function keyState() {
-    let ok = false;
-    if (code()) { try { ok = (await fetch("/api/check", { headers: { "X-Access-Code": code() } })).ok; } catch {} }
-    if (ok) $("codeBox").hidden = true; // pole na kod pokazujemy tylko, gdy ktoś spróbuje generować bez dostępu
-  }
-  keyState();
+  // Stare linki miały końcówkę #kod=… — już niepotrzebna, czyścimy adres.
+  if (location.hash.includes("kod=")) { try { history.replaceState(null, "", location.pathname + location.search); } catch {} }
 
   function setStatus(msg, err = false) { const s = $("status"); s.textContent = msg || ""; s.classList.toggle("err", !!err); }
 
@@ -536,10 +520,9 @@
     fd.append("quality", "medium");
     fd.append("size", "auto");
     fd.append("input_fidelity", "high");
-    const r = await fetch("/api/edit", { method: "POST", headers: { "X-Access-Code": code() }, body: fd });
+    const r = await fetch("/api/edit", { method: "POST", body: fd });
     let j = null; try { j = await r.json(); } catch {}
     if (!r.ok) {
-      if (r.status === 401) { $("codeBox").hidden = false; throw new Error("Link wygasł albo jest niepełny — otwórz jeszcze raz link, który dostałaś."); }
       throw new Error(j?.error || `Błąd serwera (${r.status}). Spróbuj ponownie.`);
     }
     if (!j?.b64) throw new Error("Serwer nie zwrócił obrazka.");
@@ -550,7 +533,6 @@
   async function generate() {
     if (busy) return;
     const text = $("prompt").value.trim();
-    if (!code()) { $("codeBox").hidden = false; return setStatus("Otwórz aplikację z linku, który dostałaś.", true); }
     if (!state.room) return setStatus("Najpierw dodaj zdjęcie pokoju.", true);
     if (!text) { $("prompt").focus(); return setStatus("Napisz, co zmienić.", true); }
 

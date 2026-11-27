@@ -10,7 +10,7 @@ src/worker.js       – serwer: trzyma klucz OpenAI, sprawdza kod dostępu
 wrangler.toml       – konfiguracja Cloudflare Workers
 ```
 
-Klucz API jest tylko na serwerze. Do przeglądarki trafia wyłącznie kod dostępu.
+Klucz API jest tylko na serwerze. Strona jest otwarta (bez kodu dostępu), z limitem ok. 6 generowań na minutę z jednego adresu IP.
 
 ## Wdrożenie (jednorazowo, ok. 10 minut)
 
@@ -20,20 +20,13 @@ Potrzebujesz: Node.js, darmowego konta Cloudflare i klucza Gemini
 ```bash
 npx wrangler login                        # logowanie do Cloudflare w przeglądarce
 npx wrangler secret put GEMINI_API_KEY    # wklej klucz AIza...
-npx wrangler secret put ACCESS_CODES      # np. edyta-Xk29fQ7p  (kilka: po przecinku)
 npx wrangler deploy                       # wypisze adres, np. https://pokoj-studio.<twoja-nazwa>.workers.dev
 ```
 
-Link dla Edyty (kod wpisze się sam i zostanie zapamiętany):
-
-```
-https://pokoj-studio.<twoja-nazwa>.workers.dev/#kod=edyta-Xk29fQ7p
-```
+Link dla Edyty to po prostu adres z `wrangler deploy`.
 
 ## Codzienna obsługa
 
-- **Nowy tester** — dopisz mu kod: `npx wrangler secret put ACCESS_CODES` z listą `edyta-…,ania-…`.
-- **Odcięcie dostępu** — usuń kod z listy i zapisz ponownie.
 - **Kontrola kosztów** — budżet z alertem: console.cloud.google.com → Billing → Budgets.
 - **Zmiana modelu** — `GEMINI_MODEL` w `wrangler.toml`, potem `npx wrangler deploy`.
 - **Przejście na OpenAI** — `PROVIDER = "openai"` + `npx wrangler secret put OPENAI_API_KEY`.
