@@ -129,15 +129,18 @@
   .more .menu button:hover { background: var(--soft); }
 
   .stage { position: relative; flex: 1; min-height: 0; }
-  .viewer { position: absolute; inset: 0; background: var(--stage); border-radius: 18px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
-  .viewer .empty { color: #b9ada6; text-align: center; padding: 24px; max-width: 420px; }
-  .viewer > img, .compare { width: 100%; height: 100%; }
-  .viewer > img { object-fit: contain; }
-  .compare { position: relative; cursor: pointer; user-select: none; }
-  .compare img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .viewer { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+  .viewer .empty {
+    width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px;
+    color: var(--muted); border: 1.5px dashed #d9cdc2; border-radius: 18px; background: var(--soft);
+  }
+  /* ramka zawsze ma dokładnie proporcje zdjęcia — bez szarych pasów */
+  .frame { position: relative; border-radius: 18px; overflow: hidden; box-shadow: 0 10px 30px rgba(60,40,30,.14); background: var(--soft); }
+  .frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .compare { cursor: pointer; user-select: none; }
   .compare .before { opacity: 0; transition: opacity .2s; }
   .compare.show-before .before { opacity: 1; }
-  .overlay { position: absolute; inset: 0; border-radius: 18px; background: rgba(43,38,36,.72); color: #f4ece7; display: none; align-items: center; justify-content: center; text-align: center; z-index: 2; }
+  .overlay { position: absolute; inset: 0; border-radius: 18px; background: rgba(43,38,36,.55); color: #f4ece7; display: none; align-items: center; justify-content: center; text-align: center; z-index: 2; }
   .overlay.on { display: flex; }
   .spinner { width: 40px; height: 40px; border: 4px solid rgba(255,255,255,.25); border-top-color: #f5e1e6; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 12px; }
   @keyframes spin { to { transform: rotate(360deg); } }
@@ -633,16 +636,34 @@
     $("toolbar").hidden = false;
     renderHistory();
   }
+  // Dopasuj ramkę do proporcji zdjęcia i dostępnego miejsca (jak „contain”, ale bez pustych pasów)
+  function layoutFrame() {
+    const v = $("viewer"), f = v.querySelector(".frame"); if (!f) return;
+    const ar = +f.dataset.ar || 16 / 9, W = v.clientWidth, H = v.clientHeight;
+    if (!W || !H) return;
+    let w = W, h = W / ar;
+    if (h > H) { h = H; w = H * ar; }
+    f.style.width = Math.floor(w) + "px"; f.style.height = Math.floor(h) + "px";
+  }
+  try { new ResizeObserver(layoutFrame).observe($("viewer")); } catch { addEventListener("resize", layoutFrame); }
+  function watchRatio(img) {
+    const f = img.closest(".frame");
+    const set = () => { if (img.naturalWidth) { f.dataset.ar = img.naturalWidth / img.naturalHeight; layoutFrame(); } };
+    img.complete ? set() : img.addEventListener("load", set, { once: true });
+    layoutFrame();
+  }
   function renderViewerSingle(url) {
-    $("viewer").innerHTML = `<img src="${url}" alt="pokój">`;
+    $("viewer").innerHTML = `<div class="frame"><img src="${url}" alt="pokój"></div>`;
+    watchRatio($("viewer").querySelector("img"));
     $("baBar").hidden = true;
   }
   function renderCompare(beforeUrl, afterUrl) {
     $("viewer").innerHTML = `
-      <div class="compare" id="cmp" title="Kliknij, żeby przełączyć przed / po">
+      <div class="frame compare" id="cmp" title="Kliknij, żeby przełączyć przed / po">
         <img src="${afterUrl}" alt="po">
         <img class="before" src="${beforeUrl}" alt="przed">
       </div>`;
+    watchRatio($("cmp").querySelector("img"));
     const cmp = $("cmp");
     const set = (before) => {
       cmp.classList.toggle("show-before", before);
