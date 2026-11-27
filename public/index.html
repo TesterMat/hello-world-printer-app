@@ -179,7 +179,7 @@
         </div>
         <div class="grid2">
           <div>
-            <label for="quality">Jakość</label>
+            <label for="quality" >Jakość</label>
             <select id="quality">
               <option value="low">niska (szybko, tanio)</option>
               <option value="medium" selected>średnia</option>
@@ -189,10 +189,10 @@
           <div>
             <label for="size">Format</label>
             <select id="size">
-              <option value="auto">auto</option>
-              <option value="1536x1024" selected>poziomy 1536×1024</option>
-              <option value="1024x1024">kwadrat 1024×1024</option>
-              <option value="1024x1536">pionowy 1024×1536</option>
+              <option value="auto" selected>jak zdjęcie pokoju</option>
+              <option value="1536x1024">poziomy</option>
+              <option value="1024x1024">kwadrat</option>
+              <option value="1024x1536">pionowy</option>
             </select>
           </div>
           <div>
@@ -289,8 +289,10 @@
       const s = Math.min(1, MAX_SIDE / Math.max(w, h));
       w = Math.round(w * s); h = Math.round(h * s);
       const c = document.createElement("canvas"); c.width = w; c.height = h;
-      c.getContext("2d").drawImage(img, 0, 0, w, h);
-      const out = await new Promise((res) => c.toBlob(res, "image/png"));
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, w, h); // przezroczyste tła produktów → białe
+      ctx.drawImage(img, 0, 0, w, h);
+      const out = await new Promise((res) => c.toBlob(res, "image/jpeg", 0.9));
       return out;
     } finally { URL.revokeObjectURL(url); }
   }
@@ -398,7 +400,15 @@
     const code = $("accessCode").value.trim();
     let ok = false;
     if (code) {
-      try { ok = (await fetch("/api/check", { headers: { "X-Access-Code": code } })).ok; } catch {}
+      try {
+        const r = await fetch("/api/check", { headers: { "X-Access-Code": code } });
+        ok = r.ok;
+        if (ok) {
+          const info = await r.json().catch(() => ({}));
+          const oai = info.provider === "openai";
+          ["quality", "fidelity"].forEach((id) => { $(id).closest("div").hidden = !oai; });
+        }
+      } catch {}
     }
     $("keyState").innerHTML = ok ? `<span class="keyok">● gotowe do pracy</span>` : `otwórz aplikację z linku, który dostałaś`;
     $("codeBox").hidden = ok;
@@ -429,7 +439,7 @@
   async function callServer({ code, prompt, images, quality, size, fidelity }) {
     const fd = new FormData();
     fd.append("prompt", prompt);
-    images.forEach((b, i) => fd.append("image[]", b, `image${i + 1}.png`));
+    images.forEach((b, i) => fd.append("image[]", b, `image${i + 1}.jpg`));
     fd.append("quality", quality);
     fd.append("size", size);
     fd.append("input_fidelity", fidelity);
@@ -445,7 +455,8 @@
   function b64ToBlob(b64) {
     const bin = atob(b64); const arr = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-    return new Blob([arr], { type: "image/png" });
+    const type = arr[0] === 0xff && arr[1] === 0xd8 ? "image/jpeg" : arr[0] === 0x52 && arr[1] === 0x49 ? "image/webp" : "image/png";
+    return new Blob([arr], { type });
   }
 
   let busy = false;

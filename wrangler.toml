@@ -7,11 +7,13 @@ directory = "./public"
 binding = "ASSETS"
 
 [vars]
-MODEL = "gpt-image-1"
+PROVIDER = "gemini"                      # "gemini" albo "openai"
+GEMINI_MODEL = "gemini-2.5-flash-image"  # Nano Banana
+OPENAI_MODEL = "gpt-image-1"
 
 [observability]
 enabled = true
 
 # Sekrety ustawiasz komendami (nie wpisuj ich tutaj):
-#   npx wrangler secret put OPENAI_API_KEY
+#   npx wrangler secret put GEMINI_API_KEY
 #   npx wrangler secret put ACCESS_CODES
