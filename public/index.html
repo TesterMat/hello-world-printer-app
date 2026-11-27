@@ -47,7 +47,6 @@
   .logo { width: 44px; height: 44px; border-radius: 12px; background: var(--wine); color: #fff; display: grid; place-items: center; }
   .brand { font-family: "Fraunces", Georgia, serif; font-weight: 700; font-size: 30px; letter-spacing: -.5px; line-height: 1; white-space: nowrap; }
   .brand span { color: var(--wine); }
-  #keyState { margin-left: auto; font-size: 13px; color: var(--danger); text-align: right; }
 
   /* ---------- układ ---------- */
   main {
@@ -186,7 +185,6 @@
     header { padding: 0 16px; gap: 10px; }
     .logo { width: 36px; height: 36px; border-radius: 10px; }
     .brand { font-size: 23px; }
-    #keyState { font-size: 12px; }
     main { height: auto; display: flex; flex-direction: column; gap: 18px; padding: 16px; overflow: visible; }
     .side { max-height: none; padding: 18px; }
     .stage { flex: none; height: 64vw; min-height: 220px; }
@@ -206,7 +204,6 @@
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11V8a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3"/><path d="M3 13a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M6 18v1.5M18 18v1.5"/></svg>
   </div>
   <div class="brand">Edyta <span>Studio</span></div>
-  <div id="keyState"></div>
 </header>
 
 <main>
@@ -503,8 +500,7 @@
   async function keyState() {
     let ok = false;
     if (code()) { try { ok = (await fetch("/api/check", { headers: { "X-Access-Code": code() } })).ok; } catch {} }
-    $("keyState").textContent = ok ? "" : "Otwórz aplikację z linku, który dostałaś";
-    $("codeBox").hidden = ok;
+    if (ok) $("codeBox").hidden = true; // pole na kod pokazujemy tylko, gdy ktoś spróbuje generować bez dostępu
   }
   keyState();
 
@@ -543,7 +539,7 @@
     const r = await fetch("/api/edit", { method: "POST", headers: { "X-Access-Code": code() }, body: fd });
     let j = null; try { j = await r.json(); } catch {}
     if (!r.ok) {
-      if (r.status === 401) { keyState(); throw new Error("Link wygasł albo jest niepełny — otwórz jeszcze raz link, który dostałaś."); }
+      if (r.status === 401) { $("codeBox").hidden = false; throw new Error("Link wygasł albo jest niepełny — otwórz jeszcze raz link, który dostałaś."); }
       throw new Error(j?.error || `Błąd serwera (${r.status}). Spróbuj ponownie.`);
     }
     if (!j?.b64) throw new Error("Serwer nie zwrócił obrazka.");
