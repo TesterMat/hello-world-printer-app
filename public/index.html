@@ -171,10 +171,12 @@
 
     <div class="card">
       <details id="settings">
-        <summary>⚙️ Ustawienia (kod dostępu, jakość)</summary>
-        <label for="accessCode">Kod dostępu</label>
-        <input id="accessCode" type="password" placeholder="wpisuje się sam z linku" autocomplete="off">
-        <div class="hint">Kod jest w linku, który dostałaś — zapamiętuje się w tej przeglądarce.</div>
+        <summary>⚙️ Ustawienia</summary>
+        <div id="codeBox" hidden>
+          <label for="accessCode">Kod dostępu</label>
+          <input id="accessCode" type="password" placeholder="kod z linku" autocomplete="off">
+          <div class="hint">Najprościej: otwórz jeszcze raz link, który dostałaś.</div>
+        </div>
         <div class="grid2">
           <div>
             <label for="quality">Jakość</label>
@@ -398,7 +400,8 @@
     if (code) {
       try { ok = (await fetch("/api/check", { headers: { "X-Access-Code": code } })).ok; } catch {}
     }
-    $("keyState").innerHTML = ok ? `<span class="keyok">● gotowe do pracy</span>` : (code ? `zły kod dostępu` : `brak kodu dostępu — otwórz ⚙️ Ustawienia`);
+    $("keyState").innerHTML = ok ? `<span class="keyok">● gotowe do pracy</span>` : `otwórz aplikację z linku, który dostałaś`;
+    $("codeBox").hidden = ok;
     if (!ok) $("settings").open = true;
   }
   keyState();
@@ -433,7 +436,7 @@
     const r = await fetch("/api/edit", { method: "POST", headers: { "X-Access-Code": code }, body: fd });
     let j = null; try { j = await r.json(); } catch {}
     if (!r.ok) {
-      if (r.status === 401) { $("settings").open = true; throw new Error("Zły kod dostępu — sprawdź link albo ⚙️ Ustawienia."); }
+      if (r.status === 401) { keyState(); throw new Error("Link wygasł albo jest niepełny — otwórz jeszcze raz link, który dostałaś."); }
       throw new Error(j?.error || `Błąd serwera (${r.status}). Spróbuj ponownie.`);
     }
     if (!j?.b64) throw new Error("Serwer nie zwrócił obrazka.");
@@ -450,7 +453,7 @@
     if (busy) return;
     const code = $("accessCode").value.trim();
     const text = $("prompt").value.trim();
-    if (!code) { $("settings").open = true; return setStatus("Brak kodu dostępu — otwórz aplikację z linku albo wpisz kod w ⚙️ Ustawieniach.", true); }
+    if (!code) { $("settings").open = true; return setStatus("Otwórz aplikację z linku, który dostałaś.", true); }
     if (!state.room) return setStatus("Dodaj zdjęcie pokoju (krok 1).", true);
     if (!text) return setStatus("Napisz, co zmienić (krok 3).", true);
 
