@@ -158,6 +158,68 @@ async function editWithOpenAI(env, { prompt, images, quality, size, fidelity }) 
   return b64;
 }
 
+// ---------------- Pobieranie zdjęcia produktu z linku sklepu ----------------
+const BROWSER_HEADERS = {
+  "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+  "accept-language": "pl-PL,pl;q=0.9,en;q=0.8",
+};
+
+function findProductImage(html, pageUrl) {
+  const decode = (u) => u.replace(/&amp;/g, "&").replace(/\\u002F/g, "/").replace(/\\\//g, "/").trim();
+  const candidates = [];
+  const meta = (prop) => {
+    const re1 = new RegExp(`<meta[^>]+(?:property|name)=["']${prop}["'][^>]*content=["']([^"']+)["']`, "i");
+    const re2 = new RegExp(`<meta[^>]+content=["']([^"']+)["'][^>]*(?:property|name)=["']${prop}["']`, "i");
+    const m = html.match(re1) || html.match(re2);
+    if (m) candidates.push(m[1]);
+  };
+  meta("og:image:secure_url");
+  meta("og:image");
+  meta("twitter:image");
+  // JSON-LD (schema.org Product): "image": "..." albo ["..."]
+  for (const block of html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
+    const m = block[1].match(/"image"\s*:\s*(?:\[\s*)?(?:\{[^}]*?"url"\s*:\s*)?"([^"]+)"/);
+    if (m) candidates.push(m[1]);
+  }
+  const link = html.match(/<link[^>]+rel=["']image_src["'][^>]*href=["']([^"']+)["']/i);
+  if (link) candidates.push(link[1]);
+  for (const c of candidates) {
+    try { return new URL(decode(c), pageUrl).toString(); } catch {}
+  }
+  return null;
+}
+
+async function handleProductImage(request) {
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "Brak linku." }, 400); }
+  let pageUrl;
+  try { pageUrl = new URL(String(body?.url || "").trim()); } catch { return json({ error: "To nie wygląda na link." }, 400); }
+  if (!/^https?:$/.test(pageUrl.protocol) || /^(localhost|127\.|10\.|192\.168\.|\[)/.test(pageUrl.hostname))
+    return json({ error: "Nieobsługiwany link." }, 400);
+
+  let imgUrl = null;
+  const direct = /\.(jpe?g|png|webp|avif)(\?|$)/i.test(pageUrl.pathname);
+  if (direct) imgUrl = pageUrl.toString();
+  else {
+    let r;
+    try { r = await fetch(pageUrl.toString(), { headers: { ...BROWSER_HEADERS, accept: "text/html" }, redirect: "follow" }); }
+    catch { return json({ error: "Nie udało się otworzyć strony sklepu." }, 502); }
+    if (!r.ok) return json({ error: `Sklep nie wpuścił aplikacji (${r.status}). Zrób screenshot produktu i wklej go zamiast linku.` }, 502);
+    const html = (await r.text()).slice(0, 3_000_000);
+    imgUrl = findProductImage(html, r.url || pageUrl.toString());
+    if (!imgUrl) return json({ error: "Nie znalazłam zdjęcia produktu na tej stronie. Zrób screenshot i wklej go." }, 404);
+  }
+
+  let ir;
+  try { ir = await fetch(imgUrl, { headers: { ...BROWSER_HEADERS, accept: "image/avif,image/webp,image/png,image/jpeg,*/*" }, redirect: "follow" }); }
+  catch { return json({ error: "Nie udało się pobrać zdjęcia produktu." }, 502); }
+  const type = ir.headers.get("content-type") || "";
+  if (!ir.ok || !type.startsWith("image/")) return json({ error: "Nie udało się pobrać zdjęcia produktu. Zrób screenshot i wklej go." }, 502);
+  const buf = await ir.arrayBuffer();
+  if (buf.byteLength > MAX_IMAGE_BYTES) return json({ error: "Zdjęcie produktu jest za duże." }, 400);
+  return new Response(buf, { headers: { "content-type": type, "cache-control": "no-store" } });
+}
+
 async function handleEdit(request, env) {
   let form;
   try { form = await request.formData(); } catch { return json({ error: "Niepoprawne dane formularza." }, 400); }
@@ -193,6 +255,7 @@ export default {
       if (!checkCode(request, env)) return json({ error: "Zły kod dostępu." }, 401);
       if (url.pathname === "/api/check" && request.method === "GET") return json({ ok: true, provider: provider(env) });
       if (url.pathname === "/api/edit" && request.method === "POST") return handleEdit(request, env);
+      if (url.pathname === "/api/product-image" && request.method === "POST") return handleProductImage(request);
       return json({ error: "Nie znaleziono." }, 404);
     }
 

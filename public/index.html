@@ -67,6 +67,8 @@
   }
   button.primary:disabled { opacity: .55; cursor: progress; }
   button.small { padding: 5px 9px; font-size: 13px; }
+  .linkrow { display: flex; gap: 8px; margin-top: 10px; }
+  .linkrow input { flex: 1; min-width: 0; padding: 7px 10px; }
   .refs { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; margin-top: 10px; }
   .refs:empty { display: none; }
   .ref { position: relative; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; aspect-ratio: 1; background: #fff; }
@@ -155,6 +157,10 @@
       </div>
       <div class="row">
         <button class="small" id="pasteRef">📋 Wklej ze schowka</button>
+      </div>
+      <div class="linkrow">
+        <input id="productUrl" type="url" inputmode="url" placeholder="…albo wklej link do produktu ze sklepu">
+        <button class="small" id="fetchProduct">Pobierz</button>
       </div>
       <div class="refs" id="refs"></div>
       <input type="file" id="refFile" accept="image/*" multiple hidden>
@@ -358,9 +364,34 @@
   $("pasteRef").onclick = async (e) => { e.stopPropagation(); try { await addRef(await readClipboardImage()); } catch (err) { setStatus(err.message, true); } };
   $("clearRoom").onclick = (e) => { e.stopPropagation(); if (state.room) URL.revokeObjectURL(state.room.url); state.room = null; renderRoom(); };
 
+  async function fetchProduct(url) {
+    url = (url || $("productUrl").value).trim();
+    if (!url) return setStatus("Wklej link do produktu.", true);
+    const code = $("accessCode").value.trim();
+    const btn = $("fetchProduct"); btn.disabled = true; btn.textContent = "Pobieram…";
+    setStatus("Pobieram zdjęcie produktu ze sklepu…");
+    try {
+      const r = await fetch("/api/product-image", {
+        method: "POST", headers: { "content-type": "application/json", "X-Access-Code": code }, body: JSON.stringify({ url }),
+      });
+      if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || `Błąd (${r.status})`); }
+      await addRef(await r.blob());
+      $("productUrl").value = "";
+      setStatus("Mam zdjęcie produktu ✔ Teraz napisz, co zmienić.");
+    } catch (err) { setStatus(err.message, true); }
+    finally { btn.disabled = false; btn.textContent = "Pobierz"; }
+  }
+  $("fetchProduct").onclick = () => fetchProduct();
+  $("productUrl").addEventListener("keydown", (e) => { if (e.key === "Enter") fetchProduct(); });
+
   document.addEventListener("paste", async (e) => {
     const files = [...(e.clipboardData?.items || [])].filter((i) => i.type.startsWith("image/")).map((i) => i.getAsFile()).filter(Boolean);
-    if (!files.length) return; // zwykły tekst — niech wkleja się normalnie
+    if (!files.length) {
+      const text = (e.clipboardData?.getData("text") || "").trim();
+      const inField = ["INPUT", "TEXTAREA"].includes(document.activeElement?.tagName);
+      if (!inField && /^https?:\/\/\S+$/.test(text) && state.room) { e.preventDefault(); $("productUrl").value = text; fetchProduct(text); }
+      return; // zwykły tekst — niech wkleja się normalnie
+    }
     e.preventDefault();
     const active = document.activeElement;
     for (const f of files) {
@@ -376,6 +407,7 @@
   const CHIPS = [
     "Zamień lampę sufitową na tę z obrazka",
     "Wstaw ten element w pasującym miejscu",
+    "Zamień lampę sufitową na tę z linku",
     "Zamień sofę na tę z obrazka",
     "Zmień kolor ścian na ",
     "Zamień dywan na ten z obrazka",
