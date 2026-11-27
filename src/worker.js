@@ -1,5 +1,5 @@
 // Pokój Studio — serwer (Cloudflare Worker).
-// Serwuje stronę z ./public i pośredniczy w wywołaniach modelu obrazów, trzymając klucz API po stronie serwera.
+// Serwuje stronę (public/index.html wbudowany w skrypt) i pośredniczy w wywołaniach modelu obrazów, trzymając klucz API po stronie serwera.
 //
 // Sekrety (npx wrangler secret put …, nigdy w kodzie):
 //   GEMINI_API_KEY  – klucz Google AI Studio (gdy PROVIDER = "gemini")
@@ -9,6 +9,8 @@
 //   PROVIDER        – "gemini" (domyślnie) albo "openai"
 //   GEMINI_MODEL    – np. "gemini-2.5-flash-image"
 //   OPENAI_MODEL    – np. "gpt-image-1"
+
+import INDEX_HTML from "../public/index.html";
 
 const MAX_IMAGES = 5;
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
@@ -176,6 +178,11 @@ export default {
       return json({ error: "Nie znaleziono." }, 404);
     }
 
-    return env.ASSETS.fetch(request);
+    if (url.pathname === "/" || url.pathname === "/index.html") {
+      return new Response(INDEX_HTML, {
+        headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" },
+      });
+    }
+    return new Response("Nie znaleziono.", { status: 404 });
   },
 };
