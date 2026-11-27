@@ -171,20 +171,11 @@
 
     <div class="card">
       <details id="settings">
-        <summary>⚙️ Ustawienia (klucz OpenAI, jakość)</summary>
-        <label for="apiKey">Klucz API OpenAI</label>
-        <input id="apiKey" type="password" placeholder="sk-..." autocomplete="off">
-        <div class="hint">Klucz zapisuje się tylko w tej przeglądarce. Utworzysz go na platform.openai.com → API keys (wymaga doładowania konta API).</div>
+        <summary>⚙️ Ustawienia (kod dostępu, jakość)</summary>
+        <label for="accessCode">Kod dostępu</label>
+        <input id="accessCode" type="password" placeholder="wpisuje się sam z linku" autocomplete="off">
+        <div class="hint">Kod jest w linku, który dostałaś — zapamiętuje się w tej przeglądarce.</div>
         <div class="grid2">
-          <div>
-            <label for="model">Model</label>
-            <input id="model" list="models" value="gpt-image-1">
-            <datalist id="models">
-              <option value="gpt-image-1">
-              <option value="gpt-image-1.5">
-              <option value="gpt-image-1-mini">
-            </datalist>
-          </div>
           <div>
             <label for="quality">Jakość</label>
             <select id="quality">
@@ -393,13 +384,21 @@
   });
 
   // ---------- ustawienia ----------
-  const settingsIds = ["model", "quality", "size", "fidelity"];
-  $("apiKey").value = ls.get("ps.key", "");
+  const settingsIds = ["quality", "size", "fidelity"];
+  // Kod dostępu może przyjść w linku: .../#kod=XYZ — zapisujemy i czyścimy adres.
+  const hashCode = new URLSearchParams(location.hash.slice(1)).get("kod");
+  if (hashCode) { ls.set("ps.code", hashCode); try { history.replaceState(null, "", location.pathname + location.search); } catch {} }
+  $("accessCode").value = ls.get("ps.code", "");
   settingsIds.forEach((id) => { const v = ls.get("ps." + id, null); if (v) $(id).value = v; $(id).onchange = () => ls.set("ps." + id, $(id).value); });
-  $("apiKey").oninput = () => { ls.set("ps.key", $("apiKey").value.trim()); keyState(); };
-  function keyState() {
-    const ok = $("apiKey").value.trim().length > 10;
-    $("keyState").innerHTML = ok ? `<span class="keyok">● połączono z OpenAI</span>` : `brak klucza — otwórz ⚙️ Ustawienia`;
+  let checkTimer = null;
+  $("accessCode").oninput = () => { ls.set("ps.code", $("accessCode").value.trim()); clearTimeout(checkTimer); checkTimer = setTimeout(keyState, 400); };
+  async function keyState() {
+    const code = $("accessCode").value.trim();
+    let ok = false;
+    if (code) {
+      try { ok = (await fetch("/api/check", { headers: { "X-Access-Code": code } })).ok; } catch {}
+    }
+    $("keyState").innerHTML = ok ? `<span class="keyok">● gotowe do pracy</span>` : (code ? `zły kod dostępu` : `brak kodu dostępu — otwórz ⚙️ Ustawienia`);
     if (!ok) $("settings").open = true;
   }
   keyState();
@@ -424,37 +423,21 @@
     return parts.join("\n");
   }
 
-  async function callOpenAI({ key, model, prompt, images, quality, size, fidelity }) {
-    const send = async (withFidelity) => {
-      const fd = new FormData();
-      fd.append("model", model);
-      fd.append("prompt", prompt);
-      images.forEach((b, i) => fd.append("image[]", b, `image${i + 1}.png`));
-      if (quality) fd.append("quality", quality);
-      if (size) fd.append("size", size);
-      if (withFidelity && fidelity) fd.append("input_fidelity", fidelity);
-      fd.append("n", "1");
-      const r = await fetch("https://api.openai.com/v1/images/edits", {
-        method: "POST", headers: { Authorization: "Bearer " + key }, body: fd,
-      });
-      let j = null; try { j = await r.json(); } catch {}
-      return { ok: r.ok, status: r.status, j };
-    };
-    let res = await send(true);
-    // Jeśli model nie zna input_fidelity — spróbuj jeszcze raz bez niego.
-    if (!res.ok && /input_fidelity/i.test(res.j?.error?.message || "")) res = await send(false);
-    if (!res.ok) {
-      const m = res.j?.error?.message || `HTTP ${res.status}`;
-      if (res.status === 401) throw new Error("Zły klucz API (401). Sprawdź go w ⚙️ Ustawieniach.");
-      if (res.status === 429) throw new Error("Limit / brak środków na koncie API (429): " + m);
-      if (/verif/i.test(m)) throw new Error(m + "\n\nTen model wymaga weryfikacji organizacji na platform.openai.com → Settings → Organization. Możesz też zmienić model w ustawieniach.");
-      throw new Error(m);
+  async function callServer({ code, prompt, images, quality, size, fidelity }) {
+    const fd = new FormData();
+    fd.append("prompt", prompt);
+    images.forEach((b, i) => fd.append("image[]", b, `image${i + 1}.png`));
+    fd.append("quality", quality);
+    fd.append("size", size);
+    fd.append("input_fidelity", fidelity);
+    const r = await fetch("/api/edit", { method: "POST", headers: { "X-Access-Code": code }, body: fd });
+    let j = null; try { j = await r.json(); } catch {}
+    if (!r.ok) {
+      if (r.status === 401) { $("settings").open = true; throw new Error("Zły kod dostępu — sprawdź link albo ⚙️ Ustawienia."); }
+      throw new Error(j?.error || `Błąd serwera (${r.status}). Spróbuj ponownie.`);
     }
-    const b64 = res.j?.data?.[0]?.b64_json;
-    if (b64) return b64ToBlob(b64);
-    const url = res.j?.data?.[0]?.url;
-    if (url) return await (await fetch(url)).blob();
-    throw new Error("API nie zwróciło obrazka.");
+    if (!j?.b64) throw new Error("Serwer nie zwrócił obrazka.");
+    return b64ToBlob(j.b64);
   }
   function b64ToBlob(b64) {
     const bin = atob(b64); const arr = new Uint8Array(bin.length);
@@ -465,9 +448,9 @@
   let busy = false;
   async function generate() {
     if (busy) return;
-    const key = $("apiKey").value.trim();
+    const code = $("accessCode").value.trim();
     const text = $("prompt").value.trim();
-    if (!key) { $("settings").open = true; return setStatus("Najpierw wklej klucz API OpenAI w ⚙️ Ustawieniach.", true); }
+    if (!code) { $("settings").open = true; return setStatus("Brak kodu dostępu — otwórz aplikację z linku albo wpisz kod w ⚙️ Ustawieniach.", true); }
     if (!state.room) return setStatus("Dodaj zdjęcie pokoju (krok 1).", true);
     if (!text) return setStatus("Napisz, co zmienić (krok 3).", true);
 
@@ -476,8 +459,8 @@
     const tick = setInterval(() => { $("overlayText").textContent = `Projektuję… ${Math.round((Date.now() - t0) / 1000)} s (zwykle 20–60 s)`; }, 1000);
     try {
       const before = state.room.blob;
-      const after = await callOpenAI({
-        key, model: $("model").value.trim() || "gpt-image-1", prompt: buildPrompt(text, state.refs.length),
+      const after = await callServer({
+        code, prompt: buildPrompt(text, state.refs.length),
         images: [before, ...state.refs.map((r) => r.blob)],
         quality: $("quality").value, size: $("size").value, fidelity: $("fidelity").value,
       });
@@ -486,7 +469,7 @@
       dbPut(item);
       setStatus(`Gotowe w ${Math.round((Date.now() - t0) / 1000)} s. Przesuń suwak, żeby porównać.`);
     } catch (err) {
-      setStatus(err.message === "Failed to fetch" ? "Brak połączenia z OpenAI (sieć lub blokada przeglądarki)." : err.message, true);
+      setStatus(err.message === "Failed to fetch" ? "Brak połączenia z serwerem — sprawdź internet." : err.message, true);
     } finally {
       clearInterval(tick); busy = false; $("go").disabled = false; $("overlay").classList.remove("on");
     }
