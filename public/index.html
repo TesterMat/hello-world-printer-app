@@ -6,15 +6,11 @@
 <title>Pokój Studio</title>
 <style>
   :root {
-    --bg: #f6f1ec; --panel: #ffffff; --ink: #2b2522; --muted: #7a6f69; --line: #e6dcd4;
-    --accent: #c46d7e; --accent-ink: #ffffff; --green: #7d8f5a; --drop: #fbf7f3; --danger: #b3413b;
-    --shadow: 0 1px 2px rgba(0,0,0,.05), 0 8px 24px rgba(0,0,0,.06);
+    color-scheme: dark;
+    --bg: #1c1917; --panel: #26211f; --ink: #f2ebe6; --muted: #a99d96; --line: #3a3330;
+    --accent: #c46d7e; --accent-ink: #ffffff; --green: #8fa36a; --drop: #2d2725; --danger: #e07b72;
+    --stage: #141110; --shadow: none;
     --header: 52px;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --bg: #1b1817; --panel: #252120; --ink: #f2ebe6; --muted: #a99d96; --line: #3a3330; --drop: #2b2624; --shadow: none;
-    }
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
@@ -39,11 +35,13 @@
     border-radius: 12px; padding: 12px 14px; box-shadow: 0 12px 40px rgba(0,0,0,.18);
   }
 
+  body { overflow-x: hidden; }
   main {
     height: calc(100vh - var(--header)); height: calc(100dvh - var(--header));
     display: grid; grid-template-columns: 340px 1fr; gap: 14px; padding: 14px; overflow: hidden;
   }
   .side {
+    align-self: start; max-height: 100%;
     display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto;
     background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px; box-shadow: var(--shadow);
   }
@@ -55,7 +53,10 @@
     display: flex; align-items: center; justify-content: center; text-align: center; cursor: pointer;
     padding: 6px; font-size: 13px; transition: border-color .15s, background .15s; overflow: hidden;
   }
-  #roomDrop { height: clamp(80px, 18vh, 190px); }
+  #roomDrop { height: 100px; }
+  #roomDrop.filled { height: auto; padding: 6px; justify-content: flex-start; gap: 10px; border-style: solid; }
+  #roomDrop.filled img { height: 64px; width: auto; max-width: 120px; object-fit: cover; }
+  #roomDrop.filled .change { color: var(--accent); font-weight: 600; font-size: 13px; }
   #refDrop { height: 54px; }
   .drop.over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--drop)); }
   .drop img { max-width: 100%; max-height: 100%; border-radius: 6px; display: block; }
@@ -79,9 +80,9 @@
   .ref img { width: 100%; height: 100%; object-fit: contain; }
   .x { position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; padding: 0; border-radius: 50%; font-size: 11px; line-height: 16px; background: rgba(0,0,0,.6); color: #fff; border: 0; }
   textarea, input, select { width: 100%; font: inherit; color: var(--ink); background: var(--drop); border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; }
-  textarea { height: 64px; resize: none; }
-  .chips { display: flex; gap: 6px; overflow-x: auto; padding: 6px 0 8px; scrollbar-width: thin; }
-  .chip { flex: 0 0 auto; font-size: 12px; padding: 4px 9px; border-radius: 999px; background: var(--drop); white-space: nowrap; }
+  textarea { height: 96px; resize: vertical; line-height: 1.45; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 0 10px; }
+  .chip { font-size: 12.5px; padding: 4px 10px; border-radius: 999px; background: var(--drop); white-space: nowrap; }
   label { font-size: 12px; color: var(--muted); display: block; margin: 8px 0 3px; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }
   .status { margin-top: 6px; font-size: 13px; color: var(--muted); min-height: 18px; }
@@ -98,8 +99,7 @@
   .ba button.on { background: var(--accent); color: var(--accent-ink); }
   .stage { position: relative; flex: 1; min-height: 0; }
   .viewer {
-    position: absolute; inset: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
-    box-shadow: var(--shadow); padding: 10px; display: flex; align-items: center; justify-content: center; overflow: hidden;
+    position: absolute; inset: 0; background: var(--stage); border-radius: 14px; padding: 10px; display: flex; align-items: center; justify-content: center; overflow: hidden;
   }
   .viewer .empty { color: var(--muted); text-align: center; padding: 20px; }
   .viewer > img, .compare { width: 100%; height: 100%; }
@@ -108,12 +108,20 @@
   .compare img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
   .compare .before { opacity: 0; transition: opacity .2s; }
   .compare.show-before .before { opacity: 1; }
-  .history { display: flex; gap: 8px; overflow-x: auto; height: 86px; flex: 0 0 auto; }
-  .history[hidden] { display: none; }
-  .hist { flex: 0 0 118px; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: var(--panel); cursor: pointer; }
-  .hist.active { outline: 3px solid var(--accent); outline-offset: -3px; }
-  .hist img { width: 100%; height: 62px; object-fit: cover; display: block; }
-  .hist p { margin: 0; padding: 3px 6px; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .versions { flex: 0 0 auto; }
+  .versions h3 { margin: 0 0 6px; font-size: 11.5px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); font-weight: 600; }
+  .history { display: flex; gap: 8px; overflow-x: auto; padding: 2px; }
+  .hist { flex: 0 0 96px; height: 60px; border-radius: 8px; overflow: hidden; cursor: pointer; opacity: .75; border: 2px solid transparent; transition: opacity .15s; }
+  .hist:hover { opacity: 1; }
+  .hist.active { border-color: var(--accent); opacity: 1; }
+  .hist img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  button.main { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+  .more { position: relative; }
+  .more summary { list-style: none; cursor: pointer; border: 1px solid var(--line); border-radius: 9px; padding: 7px 12px; background: var(--panel); }
+  .more summary::-webkit-details-marker { display: none; }
+  .more .menu { position: absolute; right: 0; top: 40px; z-index: 5; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 4px; min-width: 190px; box-shadow: 0 12px 40px rgba(0,0,0,.35); }
+  .more .menu button { display: block; width: 100%; text-align: left; border: 0; background: transparent; padding: 8px 10px; }
+  .more .menu button:hover { background: var(--drop); }
   .spinner { width: 38px; height: 38px; border: 4px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 10px; }
   @keyframes spin { to { transform: rotate(360deg); } }
   .overlay { position: absolute; inset: 0; background: color-mix(in srgb, var(--panel) 75%, transparent); display: none; align-items: center; justify-content: center; text-align: center; border-radius: 14px; z-index: 2; }
@@ -166,7 +174,6 @@
           </select>
         </div>
       </div>
-      <div style="margin-top:10px"><button class="small" id="clearHistory">🗑 Wyczyść historię</button></div>
     </div>
   </details>
 </header>
@@ -176,7 +183,6 @@
     <div class="step">
       <h2>1. Pokój <span class="sp"></span>
         <button class="small" id="pasteRoom" title="Wklej ze schowka">📋 Wklej</button>
-        <button class="small" id="clearRoom">Usuń</button>
       </h2>
       <div class="drop" id="roomDrop" tabindex="0">
         <div>Przeciągnij, kliknij albo <b>Ctrl+V</b><small>zdjęcie / wizualizacja pokoju</small></div>
@@ -201,7 +207,7 @@
 
     <div class="step">
       <h2>3. Co zmienić?</h2>
-      <textarea id="prompt" placeholder="np. Zamień lampę sufitową na tę z obrazka" title="Ctrl/⌘ + Enter = wyślij"></textarea>
+      <textarea id="prompt" rows="4" placeholder="Opisz zmianę, np. „Zamień lampę sufitową na tę z obrazka”" title="Ctrl/⌘ + Enter = wyślij"></textarea>
       <div class="chips" id="chips"></div>
       <button class="primary" id="go">✨ Zmień pokój</button>
       <div class="status" id="status"></div>
@@ -213,9 +219,15 @@
       <div class="ba" id="baBar" hidden><button id="baBefore">Przed</button><button id="baAfter" class="on">Po</button></div>
       <span class="sp"></span>
       <div id="toolbar" class="tools" hidden>
-        <button id="useAsRoom">↻ Kontynuuj od tej wersji</button>
-        <button id="download">⬇ Pobierz</button>
-        <button id="copyImg">📋 Kopiuj</button>
+        <button id="useAsRoom" class="main" title="Ta wersja staje się pokojem do dalszych zmian">Użyj tej wersji</button>
+        <button id="download">Pobierz</button>
+        <details class="more" id="moreMenu">
+          <summary title="Więcej">⋯</summary>
+          <div class="menu">
+            <button id="copyImg">📋 Kopiuj obraz</button>
+            <button id="clearHistory">🗑 Wyczyść wersje</button>
+          </div>
+        </details>
       </div>
     </div>
     <div class="stage">
@@ -224,7 +236,10 @@
       </div>
       <div class="overlay" id="overlay"><div><div class="spinner"></div><div id="overlayText">Projektuję… (zwykle 20–60 s)</div></div></div>
     </div>
-    <div class="history" id="histCard" hidden><div id="history" style="display:contents"></div></div>
+    <div class="versions" id="histCard" hidden>
+      <h3>Wersje</h3>
+      <div class="history" id="history"></div>
+    </div>
   </section>
 </main>
 
@@ -298,11 +313,14 @@
   }
   const wrap = (blob) => ({ blob, url: URL.createObjectURL(blob) });
 
-  async function setRoom(blob) {
-    const b = await normalize(blob);
+  function useRoomBlob(b, persist = true) {
     if (state.room) URL.revokeObjectURL(state.room.url);
     state.room = wrap(b);
     renderRoom();
+    if (persist) dbPut({ id: "__room", blob: b, ts: 0 });
+  }
+  async function setRoom(blob) {
+    useRoomBlob(await normalize(blob));
     if (!state.activeId) renderViewerSingle(state.room.url);
   }
   async function addRef(blob) {
@@ -312,8 +330,9 @@
 
   function renderRoom() {
     const d = $("roomDrop");
+    d.classList.toggle("filled", !!state.room);
     d.innerHTML = state.room
-      ? `<img src="${state.room.url}" alt="pokój">`
+      ? `<img src="${state.room.url}" alt="pokój"><span class="change">Zmień zdjęcie</span>`
       : `<div>Przeciągnij, kliknij albo <b>Ctrl+V</b><small>zdjęcie / wizualizacja pokoju</small></div>`;
   }
   function renderRefs() {
@@ -356,7 +375,6 @@
   }
   $("pasteRoom").onclick = async (e) => { e.stopPropagation(); try { await setRoom(await readClipboardImage()); } catch (err) { setStatus(err.message, true); } };
   $("pasteRef").onclick = async (e) => { e.stopPropagation(); try { await addRef(await readClipboardImage()); } catch (err) { setStatus(err.message, true); } };
-  $("clearRoom").onclick = (e) => { e.stopPropagation(); if (state.room) URL.revokeObjectURL(state.room.url); state.room = null; renderRoom(); };
 
   async function fetchProduct(url) {
     url = (url || $("productUrl").value).trim();
@@ -399,17 +417,15 @@
 
   // ---------- szybkie komendy ----------
   const CHIPS = [
-    "Zamień lampę sufitową na tę z obrazka",
-    "Wstaw ten element w pasującym miejscu",
-    "Zamień lampę sufitową na tę z linku",
-    "Zamień sofę na tę z obrazka",
-    "Zmień kolor ścian na ",
-    "Zamień dywan na ten z obrazka",
-    "Zrób jasne, dzienne światło",
+    ["Zamień lampę", "Zamień lampę sufitową na tę z obrazka"],
+    ["Dodaj dywan", "Połóż dywan z obrazka na podłodze pod stolikiem"],
+    ["Zmień kolor ścian", "Zmień kolor ścian na "],
+    ["Zamień sofę", "Zamień sofę na tę z obrazka"],
+    ["Wstaw element", "Wstaw ten element w pasującym miejscu"],
   ];
-  CHIPS.forEach((c) => {
-    const b = document.createElement("button"); b.className = "chip"; b.textContent = c;
-    b.onclick = () => { $("prompt").value = c; $("prompt").focus(); };
+  CHIPS.forEach(([label, text]) => {
+    const b = document.createElement("button"); b.className = "chip"; b.textContent = label; b.title = text;
+    b.onclick = () => { const t = $("prompt"); t.value = text; t.focus(); t.setSelectionRange(text.length, text.length); };
     $("chips").appendChild(b);
   });
 
@@ -531,8 +547,7 @@
     state.history.forEach((it) => {
       const el = document.createElement("div");
       el.className = "hist" + (it.id === state.activeId ? " active" : "");
-      el.innerHTML = `<img src="${it.afterUrl}" alt=""><p></p>`;
-      el.querySelector("p").textContent = it.prompt;
+      el.innerHTML = `<img src="${it.afterUrl}" alt="">`;
       el.title = it.prompt;
       el.onclick = () => show(it.id);
       h.appendChild(el);
@@ -571,8 +586,7 @@
 
   $("useAsRoom").onclick = async () => {
     const it = active(); if (!it) return;
-    if (state.room) URL.revokeObjectURL(state.room.url);
-    state.room = wrap(it.afterBlob);
+    useRoomBlob(it.afterBlob);
     state.refs.forEach((r) => URL.revokeObjectURL(r.url)); state.refs = []; renderRefs();
     renderRoom(); $("prompt").value = ""; $("prompt").focus();
     setStatus("Ta wersja jest teraz pokojem bazowym — wklej kolejny element i pisz dalej.");
@@ -581,23 +595,33 @@
     const it = active(); if (!it) return;
     const a = document.createElement("a"); a.href = it.afterUrl; a.download = `pokoj-${it.id}.png`; a.click();
   };
+  const closeMenu = () => { $("moreMenu").open = false; };
+  document.addEventListener("click", (e) => { if (!$("moreMenu").contains(e.target)) closeMenu(); if (!$("settings").contains(e.target)) $("settings").open = false; });
   $("copyImg").onclick = async () => {
+    closeMenu();
     const it = active(); if (!it) return;
     try { await navigator.clipboard.write([new ClipboardItem({ "image/png": it.afterBlob })]); setStatus("Skopiowano — możesz wkleić np. na WhatsAppie."); }
     catch { setStatus("Nie udało się skopiować — użyj „Pobierz”.", true); }
   };
   $("clearHistory").onclick = async () => {
+    closeMenu();
     if (!confirm("Usunąć wszystkie zapisane wersje?")) return;
     state.history.forEach((it) => { URL.revokeObjectURL(it.beforeUrl); URL.revokeObjectURL(it.afterUrl); });
     state.history = []; state.activeId = null; await dbClear(); renderHistory();
+    if (state.room) dbPut({ id: "__room", blob: state.room.blob, ts: 0 });
     $("toolbar").hidden = true;
     if (state.room) renderViewerSingle(state.room.url);
   };
 
   // wczytaj zapisaną historię
   dbAll().then((items) => {
-    items.sort((a, b) => a.ts - b.ts).forEach((it) => addHistory(it, false));
+    const saved = items.find((it) => it.id === "__room");
+    const hist = items.filter((it) => it.id !== "__room");
+    hist.sort((a, b) => a.ts - b.ts).forEach((it) => addHistory(it, false));
+    if (saved?.blob) useRoomBlob(saved.blob, false);
+    else if (state.history[0]) useRoomBlob(state.history[0].afterBlob); // starsze zapisy: ostatnia wersja jako pokój
     if (state.history[0]) show(state.history[0].id);
+    else if (state.room) renderViewerSingle(state.room.url);
   });
 })();
 </script>
