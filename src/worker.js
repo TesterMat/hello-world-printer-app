@@ -69,14 +69,28 @@ async function editWithGemini(env, { prompt, images, size }) {
   const generationConfig = { responseModalities: ["TEXT", "IMAGE"] };
   if (GEMINI_ASPECT[size]) generationConfig.imageConfig = { aspectRatio: GEMINI_ASPECT[size] };
 
+  const key = env.GEMINI_API_KEY.trim();
+  const base = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+  // Klasyczne klucze (AIza…) idą w x-goog-api-key; nowsze „auth keys” (AQ.…) mogą wymagać Authorization: Bearer.
+  const authModes = [
+    { url: base, headers: { "x-goog-api-key": key } },
+    { url: base, headers: { Authorization: `Bearer ${key}` } },
+    { url: `${base}?key=${encodeURIComponent(key)}`, headers: {} },
+  ];
+  let mode = 0;
   const call = (cfg) =>
-    fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+    fetch(authModes[mode].url, {
       method: "POST",
-      headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+      headers: { "content-type": "application/json", ...authModes[mode].headers },
       body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: cfg }),
     });
 
   let r = await call(generationConfig);
+  while ((r.status === 401 || r.status === 403) && mode < authModes.length - 1) {
+    mode++;
+    r = await call(generationConfig);
+  }
+  if (mode) console.log("Gemini auth mode", mode, r.status);
   let j = null;
   try { j = await r.json(); } catch {}
   // Starsze modele mogą nie znać imageConfig — spróbuj bez niego.
@@ -91,7 +105,7 @@ async function editWithGemini(env, { prompt, images, size }) {
     if (r.status === 429) throw new UserError("Limit zapytań Gemini albo brak środków. Spróbuj za chwilę.", 429);
     if (r.status === 400 || r.status === 404) throw new UserError("Gemini nie przyjęło zapytania: " + msg, 400);
     if (r.status === 403) throw new UserError("Klucz Gemini nie ma dostępu do tego modelu (sprawdź billing w AI Studio).", 500);
-    throw new UserError("Problem po stronie Google. Spróbuj ponownie.", 502);
+    throw new UserError(`Problem po stronie Google (${r.status}): ${msg}`.slice(0, 400), 502);
   }
 
   const cand = j?.candidates?.[0];
