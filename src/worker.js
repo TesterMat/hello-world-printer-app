@@ -102,7 +102,10 @@ async function editWithGemini(env, { prompt, images, size }) {
   if (!r.ok) {
     const msg = j?.error?.message || `HTTP ${r.status}`;
     console.log("Gemini error", r.status, msg);
-    if (r.status === 429) throw new UserError("Limit zapytań Gemini albo brak środków. Spróbuj za chwilę.", 429);
+    if (r.status === 429) {
+      if (/free_tier|limit: 0|billing|quota/i.test(msg)) throw new UserError("Konto Gemini nie ma aktywnych płatności dla modelu obrazów — trzeba podpiąć billing w Google AI Studio.", 429);
+      throw new UserError("Za dużo zapytań naraz — spróbuj za minutę.", 429);
+    }
     if (r.status === 400 || r.status === 404) throw new UserError("Gemini nie przyjęło zapytania: " + msg, 400);
     if (r.status === 403) throw new UserError("Klucz Gemini nie ma dostępu do tego modelu (sprawdź billing w AI Studio).", 500);
     throw new UserError(`Problem po stronie Google (${r.status}): ${msg}`.slice(0, 400), 502);
