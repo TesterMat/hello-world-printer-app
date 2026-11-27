@@ -6,227 +6,225 @@
 <title>Pokój Studio</title>
 <style>
   :root {
-    --bg: #f6f1ec;
-    --panel: #ffffff;
-    --ink: #2b2522;
-    --muted: #7a6f69;
-    --line: #e6dcd4;
-    --accent: #c46d7e;       /* róż */
-    --accent-ink: #ffffff;
-    --green: #7d8f5a;        /* oliwka */
-    --drop: #fbf7f3;
-    --danger: #b3413b;
+    --bg: #f6f1ec; --panel: #ffffff; --ink: #2b2522; --muted: #7a6f69; --line: #e6dcd4;
+    --accent: #c46d7e; --accent-ink: #ffffff; --green: #7d8f5a; --drop: #fbf7f3; --danger: #b3413b;
     --shadow: 0 1px 2px rgba(0,0,0,.05), 0 8px 24px rgba(0,0,0,.06);
+    --header: 52px;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-      --bg: #1b1817; --panel: #252120; --ink: #f2ebe6; --muted: #a99d96;
-      --line: #3a3330; --drop: #2b2624; --shadow: none;
+      --bg: #1b1817; --panel: #252120; --ink: #f2ebe6; --muted: #a99d96; --line: #3a3330; --drop: #2b2624; --shadow: none;
     }
   }
   * { box-sizing: border-box; }
-  body {
-    margin: 0; background: var(--bg); color: var(--ink);
-    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  }
+  [hidden] { display: none !important; }
+  .tools { display: flex; gap: 8px; flex-wrap: wrap; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   header {
-    display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    padding: 14px 20px; border-bottom: 1px solid var(--line); background: var(--panel);
-    position: sticky; top: 0; z-index: 5;
+    height: var(--header); display: flex; align-items: center; gap: 14px; padding: 0 16px;
+    border-bottom: 1px solid var(--line); background: var(--panel); position: relative; z-index: 10;
   }
-  header h1 { font-size: 18px; margin: 0; letter-spacing: .2px; }
+  header h1 { font-size: 17px; margin: 0; }
   header h1 span { color: var(--accent); }
+  header .hint { margin-left: auto; }
+
+  /* ustawienia jako okienko pod ⚙️ */
+  .settingsPop { position: relative; }
+  .settingsPop summary { list-style: none; cursor: pointer; font-size: 20px; padding: 4px 6px; border-radius: 8px; }
+  .settingsPop summary::-webkit-details-marker { display: none; }
+  .settingsPop[open] summary { background: var(--drop); }
+  .settingsPop .pop {
+    position: absolute; right: 0; top: 40px; width: 300px; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 12px; padding: 12px 14px; box-shadow: 0 12px 40px rgba(0,0,0,.18);
+  }
+
   main {
-    display: grid; grid-template-columns: 380px 1fr; gap: 20px;
-    padding: 20px; max-width: 1500px; margin: 0 auto;
+    height: calc(100vh - var(--header)); height: calc(100dvh - var(--header));
+    display: grid; grid-template-columns: 340px 1fr; gap: 14px; padding: 14px; overflow: hidden;
   }
-  @media (max-width: 900px) { main { grid-template-columns: 1fr; padding: 16px; } }
-  .card {
-    background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
-    padding: 16px; box-shadow: var(--shadow); margin-bottom: 16px;
+  .side {
+    display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px; box-shadow: var(--shadow);
   }
-  .card h2 { font-size: 14px; margin: 0 0 10px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
+  .step h2 { font-size: 11.5px; margin: 0 0 6px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .step h2 .sp { flex: 1; }
+  .step + .step { border-top: 1px solid var(--line); padding-top: 10px; }
   .drop {
-    border: 2px dashed var(--line); border-radius: 12px; background: var(--drop);
-    min-height: 130px; display: flex; align-items: center; justify-content: center;
-    text-align: center; color: var(--muted); cursor: pointer; position: relative;
-    padding: 10px; transition: border-color .15s, background .15s;
+    border: 2px dashed var(--line); border-radius: 10px; background: var(--drop); color: var(--muted);
+    display: flex; align-items: center; justify-content: center; text-align: center; cursor: pointer;
+    padding: 6px; font-size: 13px; transition: border-color .15s, background .15s; overflow: hidden;
   }
+  #roomDrop { height: clamp(80px, 18vh, 190px); }
+  #refDrop { height: 54px; }
   .drop.over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--drop)); }
-  .drop img { max-width: 100%; max-height: 220px; border-radius: 8px; display: block; }
-  .drop small { display: block; margin-top: 4px; font-size: 12px; }
-  .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .drop img { max-width: 100%; max-height: 100%; border-radius: 6px; display: block; }
+  .drop small { display: block; font-size: 11.5px; }
   button {
     font: inherit; border: 1px solid var(--line); background: var(--panel); color: var(--ink);
-    border-radius: 10px; padding: 8px 12px; cursor: pointer;
+    border-radius: 9px; padding: 7px 11px; cursor: pointer;
   }
   button:hover { border-color: var(--accent); }
+  button.small { padding: 3px 8px; font-size: 12px; }
   button.primary {
     background: var(--accent); color: var(--accent-ink); border-color: var(--accent);
-    font-weight: 600; padding: 12px 16px; width: 100%; font-size: 16px;
+    font-weight: 600; padding: 11px 14px; width: 100%; font-size: 15px;
   }
   button.primary:disabled { opacity: .55; cursor: progress; }
-  button.small { padding: 5px 9px; font-size: 13px; }
-  .linkrow { display: flex; gap: 8px; margin-top: 10px; }
-  .linkrow input { flex: 1; min-width: 0; padding: 7px 10px; }
-  .refs { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; margin-top: 10px; }
+  .linkrow { display: flex; gap: 6px; margin-top: 6px; }
+  .linkrow input { flex: 1; min-width: 0; padding: 6px 9px; font-size: 13px; }
+  .refs { display: flex; gap: 6px; margin-top: 6px; overflow-x: auto; }
   .refs:empty { display: none; }
-  .ref { position: relative; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; aspect-ratio: 1; background: #fff; }
+  .ref { position: relative; flex: 0 0 64px; height: 64px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; }
   .ref img { width: 100%; height: 100%; object-fit: contain; }
-  .x {
-    position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; padding: 0;
-    border-radius: 50%; font-size: 13px; line-height: 20px; background: rgba(0,0,0,.6); color: #fff; border: 0;
-  }
-  textarea, input, select {
-    width: 100%; font: inherit; color: var(--ink); background: var(--drop);
-    border: 1px solid var(--line); border-radius: 10px; padding: 10px;
-  }
-  textarea { min-height: 96px; resize: vertical; }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
-  .chip { font-size: 13px; padding: 5px 10px; border-radius: 999px; background: var(--drop); }
-  label { font-size: 13px; color: var(--muted); display: block; margin: 8px 0 4px; }
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  details summary { cursor: pointer; color: var(--muted); font-size: 14px; }
-  .status { margin-top: 10px; font-size: 14px; color: var(--muted); min-height: 20px; }
+  .x { position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; padding: 0; border-radius: 50%; font-size: 11px; line-height: 16px; background: rgba(0,0,0,.6); color: #fff; border: 0; }
+  textarea, input, select { width: 100%; font: inherit; color: var(--ink); background: var(--drop); border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; }
+  textarea { height: 64px; resize: none; }
+  .chips { display: flex; gap: 6px; overflow-x: auto; padding: 6px 0 8px; scrollbar-width: thin; }
+  .chip { flex: 0 0 auto; font-size: 12px; padding: 4px 9px; border-radius: 999px; background: var(--drop); white-space: nowrap; }
+  label { font-size: 12px; color: var(--muted); display: block; margin: 8px 0 3px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }
+  .status { margin-top: 6px; font-size: 13px; color: var(--muted); min-height: 18px; }
   .status.err { color: var(--danger); white-space: pre-wrap; }
-  .stage { position: relative; }
-  .viewer {
-    background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow);
-    padding: 12px; min-height: 360px; display: flex; align-items: center; justify-content: center;
-  }
-  .viewer .empty { color: var(--muted); text-align: center; padding: 40px 20px; }
-  .compare { position: relative; width: 100%; user-select: none; cursor: pointer; }
-  .compare img { display: block; width: 100%; border-radius: 10px; }
-  .compare .before { position: absolute; inset: 0; border-radius: 10px; overflow: hidden; opacity: 0; transition: opacity .2s; }
-  .compare .before img { width: 100%; height: 100%; object-fit: fill; }
-  .compare.show-before .before { opacity: 1; }
-  .ba { display: flex; justify-content: center; margin-bottom: 10px; }
-  .ba .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; background: var(--drop); }
-  .ba button { border: 0; border-radius: 999px; padding: 8px 22px; background: transparent; font-weight: 600; color: var(--muted); }
-  .ba button.on { background: var(--accent); color: var(--accent-ink); }
-  .tag { position: absolute; top: 10px; padding: 3px 8px; border-radius: 6px; background: rgba(0,0,0,.55); color: #fff; font-size: 12px; pointer-events: none; }
-  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
-  .history { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
-  .hist { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--panel); cursor: pointer; position: relative; }
-  .hist.active { outline: 3px solid var(--accent); }
-  .hist img { width: 100%; aspect-ratio: 16/10; object-fit: cover; display: block; }
-  .hist p { margin: 0; padding: 6px 8px; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .spinner {
-    width: 38px; height: 38px; border: 4px solid var(--line); border-top-color: var(--accent);
-    border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 10px;
-  }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  .overlay {
-    position: absolute; inset: 0; background: color-mix(in srgb, var(--panel) 75%, transparent);
-    display: none; align-items: center; justify-content: center; text-align: center; border-radius: 14px; z-index: 2;
-  }
-  .overlay.on { display: flex; }
-  .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .hint { font-size: 12px; color: var(--muted); }
   .keyok { color: var(--green); font-weight: 600; }
+
+  /* prawa strona */
+  .stagewrap { display: flex; flex-direction: column; gap: 10px; min-height: 0; min-width: 0; }
+  .topbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 38px; }
+  .topbar .sp { flex: 1; }
+  .ba { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; background: var(--panel); }
+  .ba button { border: 0; border-radius: 999px; padding: 6px 20px; background: transparent; font-weight: 600; color: var(--muted); }
+  .ba button.on { background: var(--accent); color: var(--accent-ink); }
+  .stage { position: relative; flex: 1; min-height: 0; }
+  .viewer {
+    position: absolute; inset: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    box-shadow: var(--shadow); padding: 10px; display: flex; align-items: center; justify-content: center; overflow: hidden;
+  }
+  .viewer .empty { color: var(--muted); text-align: center; padding: 20px; }
+  .viewer > img, .compare { width: 100%; height: 100%; }
+  .viewer > img { object-fit: contain; }
+  .compare { position: relative; cursor: pointer; user-select: none; }
+  .compare img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .compare .before { opacity: 0; transition: opacity .2s; }
+  .compare.show-before .before { opacity: 1; }
+  .history { display: flex; gap: 8px; overflow-x: auto; height: 86px; flex: 0 0 auto; }
+  .history[hidden] { display: none; }
+  .hist { flex: 0 0 118px; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: var(--panel); cursor: pointer; }
+  .hist.active { outline: 3px solid var(--accent); outline-offset: -3px; }
+  .hist img { width: 100%; height: 62px; object-fit: cover; display: block; }
+  .hist p { margin: 0; padding: 3px 6px; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .spinner { width: 38px; height: 38px; border: 4px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 10px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .overlay { position: absolute; inset: 0; background: color-mix(in srgb, var(--panel) 75%, transparent); display: none; align-items: center; justify-content: center; text-align: center; border-radius: 14px; z-index: 2; }
+  .overlay.on { display: flex; }
+
+  /* telefon / wąski ekran: zwykłe przewijanie */
+  @media (max-width: 860px) {
+    main { height: auto; grid-template-columns: 1fr; overflow: visible; padding: 10px; }
+    .side { overflow: visible; }
+    .stage { flex: none; height: 62vw; min-height: 240px; }
+    header .hint { display: none; }
+  }
 </style>
 </head>
 <body>
 <header>
   <h1>Pokój <span>Studio</span></h1>
   <div class="hint" id="keyState"></div>
+  <details class="settingsPop" id="settings">
+    <summary title="Ustawienia">⚙️</summary>
+    <div class="pop">
+      <div id="codeBox" hidden>
+        <label for="accessCode">Kod dostępu</label>
+        <input id="accessCode" type="password" placeholder="kod z linku" autocomplete="off">
+        <div class="hint">Najprościej: otwórz jeszcze raz link, który dostałaś.</div>
+      </div>
+      <div class="grid2">
+        <div>
+          <label for="quality">Jakość</label>
+          <select id="quality">
+            <option value="low">niska</option>
+            <option value="medium" selected>średnia</option>
+            <option value="high">wysoka</option>
+          </select>
+        </div>
+        <div>
+          <label for="size">Format</label>
+          <select id="size">
+            <option value="auto" selected>jak zdjęcie pokoju</option>
+            <option value="1536x1024">poziomy</option>
+            <option value="1024x1024">kwadrat</option>
+            <option value="1024x1536">pionowy</option>
+          </select>
+        </div>
+        <div>
+          <label for="fidelity">Wierność</label>
+          <select id="fidelity">
+            <option value="high" selected>wysoka</option>
+            <option value="low">normalna</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-top:10px"><button class="small" id="clearHistory">🗑 Wyczyść historię</button></div>
+    </div>
+  </details>
 </header>
 
 <main>
-  <!-- LEWA KOLUMNA -->
-  <section>
-    <div class="card">
-      <h2>1. Zdjęcie pokoju</h2>
-      <div class="drop" id="roomDrop" tabindex="0">
-        <div id="roomEmpty">Przeciągnij zdjęcie, kliknij albo <b>Ctrl+V</b><small>główna wizualizacja pokoju</small></div>
-      </div>
-      <div class="row">
-        <button class="small" id="pasteRoom">📋 Wklej ze schowka</button>
+  <aside class="side">
+    <div class="step">
+      <h2>1. Pokój <span class="sp"></span>
+        <button class="small" id="pasteRoom" title="Wklej ze schowka">📋 Wklej</button>
         <button class="small" id="clearRoom">Usuń</button>
+      </h2>
+      <div class="drop" id="roomDrop" tabindex="0">
+        <div>Przeciągnij, kliknij albo <b>Ctrl+V</b><small>zdjęcie / wizualizacja pokoju</small></div>
       </div>
       <input type="file" id="roomFile" accept="image/*" hidden>
     </div>
 
-    <div class="card">
-      <h2>2. Element do wstawienia (opcjonalnie)</h2>
+    <div class="step">
+      <h2>2. Element <span class="sp"></span>
+        <button class="small" id="pasteRef" title="Wklej ze schowka">📋 Wklej</button>
+      </h2>
       <div class="drop" id="refDrop" tabindex="0">
-        <div>Screenshot lampy, sofy, tapety…<small>przeciągnij, kliknij albo wklej — możesz dodać kilka</small></div>
-      </div>
-      <div class="row">
-        <button class="small" id="pasteRef">📋 Wklej ze schowka</button>
+        <div>Screenshot lampy, sofy… <small>przeciągnij, kliknij albo wklej</small></div>
       </div>
       <div class="linkrow">
-        <input id="productUrl" type="url" inputmode="url" placeholder="…albo wklej link do produktu ze sklepu">
+        <input id="productUrl" type="url" inputmode="url" placeholder="…albo link do produktu">
         <button class="small" id="fetchProduct">Pobierz</button>
       </div>
       <div class="refs" id="refs"></div>
       <input type="file" id="refFile" accept="image/*" multiple hidden>
     </div>
 
-    <div class="card">
+    <div class="step">
       <h2>3. Co zmienić?</h2>
-      <textarea id="prompt" placeholder="np. Zamień lampę sufitową na tę z obrazka"></textarea>
+      <textarea id="prompt" placeholder="np. Zamień lampę sufitową na tę z obrazka" title="Ctrl/⌘ + Enter = wyślij"></textarea>
       <div class="chips" id="chips"></div>
       <button class="primary" id="go">✨ Zmień pokój</button>
       <div class="status" id="status"></div>
-      <div class="hint">Ctrl/⌘ + Enter = wyślij. Wklejanie (Ctrl+V): gdy nie ma pokoju → trafia jako pokój, w przeciwnym razie → jako element.</div>
     </div>
+  </aside>
 
-    <div class="card">
-      <details id="settings">
-        <summary>⚙️ Ustawienia</summary>
-        <div id="codeBox" hidden>
-          <label for="accessCode">Kod dostępu</label>
-          <input id="accessCode" type="password" placeholder="kod z linku" autocomplete="off">
-          <div class="hint">Najprościej: otwórz jeszcze raz link, który dostałaś.</div>
-        </div>
-        <div class="grid2">
-          <div>
-            <label for="quality" >Jakość</label>
-            <select id="quality">
-              <option value="low">niska (szybko, tanio)</option>
-              <option value="medium" selected>średnia</option>
-              <option value="high">wysoka</option>
-            </select>
-          </div>
-          <div>
-            <label for="size">Format</label>
-            <select id="size">
-              <option value="auto" selected>jak zdjęcie pokoju</option>
-              <option value="1536x1024">poziomy</option>
-              <option value="1024x1024">kwadrat</option>
-              <option value="1024x1536">pionowy</option>
-            </select>
-          </div>
-          <div>
-            <label for="fidelity">Wierność oryginałowi</label>
-            <select id="fidelity">
-              <option value="high" selected>wysoka</option>
-              <option value="low">normalna</option>
-            </select>
-          </div>
-        </div>
-        <div class="row"><button class="small" id="clearHistory">🗑 Wyczyść historię</button></div>
-      </details>
+  <section class="stagewrap">
+    <div class="topbar">
+      <div class="ba" id="baBar" hidden><button id="baBefore">Przed</button><button id="baAfter" class="on">Po</button></div>
+      <span class="sp"></span>
+      <div id="toolbar" class="tools" hidden>
+        <button id="useAsRoom">↻ Kontynuuj od tej wersji</button>
+        <button id="download">⬇ Pobierz</button>
+        <button id="copyImg">📋 Kopiuj</button>
+      </div>
     </div>
-  </section>
-
-  <!-- PRAWA KOLUMNA -->
-  <section>
     <div class="stage">
       <div class="viewer" id="viewer">
-        <div class="empty">Wrzuć zdjęcie pokoju po lewej, dodaj element i napisz, co zmienić.<br>Wynik pojawi się tutaj — z przyciskami „Przed / Po”.</div>
+        <div class="empty">Wrzuć zdjęcie pokoju po lewej, dodaj element i napisz, co zmienić.<br>Wynik pojawi się tutaj.</div>
       </div>
       <div class="overlay" id="overlay"><div><div class="spinner"></div><div id="overlayText">Projektuję… (zwykle 20–60 s)</div></div></div>
     </div>
-    <div class="toolbar" id="toolbar" hidden>
-      <button id="useAsRoom">↻ Kontynuuj od tej wersji</button>
-      <button id="download">⬇ Pobierz</button>
-      <button id="copyImg">📋 Kopiuj obraz</button>
-    </div>
-    <div class="card" id="histCard" hidden>
-      <h2>Historia wersji</h2>
-      <div class="history" id="history"></div>
-    </div>
+    <div class="history" id="histCard" hidden><div id="history" style="display:contents"></div></div>
   </section>
 </main>
 
@@ -316,7 +314,7 @@
     const d = $("roomDrop");
     d.innerHTML = state.room
       ? `<img src="${state.room.url}" alt="pokój">`
-      : `<div>Przeciągnij zdjęcie, kliknij albo <b>Ctrl+V</b><small>główna wizualizacja pokoju</small></div>`;
+      : `<div>Przeciągnij, kliknij albo <b>Ctrl+V</b><small>zdjęcie / wizualizacja pokoju</small></div>`;
   }
   function renderRefs() {
     const box = $("refs"); box.innerHTML = "";
@@ -509,7 +507,7 @@
       const item = { id: Date.now().toString(36), beforeBlob: before, afterBlob: after, prompt: text, ts: Date.now() };
       addHistory(item, true);
       dbPut(item);
-      setStatus(`Gotowe w ${Math.round((Date.now() - t0) / 1000)} s. Kliknij „Przed” / „Po” (albo w obraz), żeby porównać.`);
+      setStatus(`Gotowe ✔ (${Math.round((Date.now() - t0) / 1000)} s)`);
     } catch (err) {
       setStatus(err.message === "Failed to fetch" ? "Brak połączenia z serwerem — sprawdź internet." : err.message, true);
     } finally {
@@ -548,30 +546,26 @@
     renderHistory();
   }
   function renderViewerSingle(url) {
-    $("viewer").innerHTML = `<img src="${url}" style="max-width:100%;border-radius:10px;display:block">`;
+    $("viewer").innerHTML = `<img src="${url}" alt="pokój">`;
+    $("baBar").hidden = true;
   }
   function renderCompare(beforeUrl, afterUrl) {
     $("viewer").innerHTML = `
-      <div style="width:100%">
-        <div class="ba"><div class="seg">
-          <button id="baBefore">Przed</button><button id="baAfter" class="on">Po</button>
-        </div></div>
-        <div class="compare" id="cmp" title="Kliknij, żeby przełączyć przed / po">
-          <img src="${afterUrl}" alt="po">
-          <div class="before"><img src="${beforeUrl}" alt="przed"></div>
-          <span class="tag" id="cmpTag" style="left:10px">po</span>
-        </div>
+      <div class="compare" id="cmp" title="Kliknij, żeby przełączyć przed / po">
+        <img src="${afterUrl}" alt="po">
+        <img class="before" src="${beforeUrl}" alt="przed">
       </div>`;
     const cmp = $("cmp");
     const set = (before) => {
       cmp.classList.toggle("show-before", before);
       $("baBefore").classList.toggle("on", before);
       $("baAfter").classList.toggle("on", !before);
-      $("cmpTag").textContent = before ? "przed" : "po";
     };
+    $("baBar").hidden = false;
     $("baBefore").onclick = () => set(true);
     $("baAfter").onclick = () => set(false);
     cmp.onclick = () => set(!cmp.classList.contains("show-before"));
+    set(false);
   }
   const active = () => state.history.find((x) => x.id === state.activeId);
 
