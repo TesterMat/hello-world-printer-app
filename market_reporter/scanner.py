@@ -215,5 +215,7 @@ def run_scan(now: datetime, news_by_section: dict, quotes: dict, state: dict) ->
 
 def scan_window(now: datetime) -> bool:
     """Skanujemy w dni robocze 7:00-23:59 czasu polskiego (Europa, przed sesją USA, sesja, tuż po)."""
+    if os.environ.get("SCAN_ALWAYS") == "1":  # tryb lokalny: całą dobę
+        return True
     pl = now.astimezone(config.PL_TZ)
     return pl.weekday() < 5 and 7 <= pl.hour <= 23

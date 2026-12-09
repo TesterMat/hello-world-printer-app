@@ -137,3 +137,34 @@ def test_ics_parse(monkeypatch):
     monkeypatch.setattr(ce.urllib.request, "urlopen", lambda *a, **k: R())
     ev = ce._ics_events("https://example.invalid", NOW)
     assert ev[0]["type"] == "cpi" and ev[0]["date"].startswith("2026-12-10T14:30")
+
+
+def test_daemon_env_gap_and_loop(tmp_path, monkeypatch):
+    from datetime import timedelta
+    from market_reporter import daemon
+    env = tmp_path / ".env"
+    env.write_text('# komentarz\nRI_TEST_A="abc"\nRI_TEST_B=\nRI_TEST_C=x=y\n')
+    monkeypatch.delenv("RI_TEST_A", raising=False)
+    monkeypatch.delenv("RI_TEST_C", raising=False)
+    assert daemon.load_env(env) == 2
+    import os
+    assert os.environ["RI_TEST_A"] == "abc" and os.environ["RI_TEST_C"] == "x=y"
+    monkeypatch.delenv("RI_TEST_A")
+    monkeypatch.delenv("RI_TEST_C")
+
+    t0 = datetime(2026, 12, 9, 12, 0, tzinfo=timezone.utc)
+    assert daemon.gap_note((t0 - timedelta(minutes=12)).isoformat(), t0, 10) is None
+    assert "5.0 h" in daemon.gap_note((t0 - timedelta(hours=5)).isoformat(), t0, 10)
+
+    sent, calls = [], []
+
+    def cyc(now, state):
+        calls.append(now)
+        if len(calls) <= 3:
+            raise RuntimeError("brak sieci")
+        return {**state, "ok": True}
+
+    daemon.loop(cyc, lambda s, t: sent.append(s), tmp_path / "s.json", 10, max_cycles=4, sleep=lambda s: None, clock=lambda: t0)
+    assert len(calls) == 4  # błędy nie zatrzymują pętli
+    assert sent == ["Agent wystartował", "Agent ma problem", "Agent znów działa"]
+    assert report.load_state(tmp_path / "s.json")["ok"] is True

@@ -11,13 +11,15 @@ from __future__ import annotations
 import argparse
 import html
 import logging
+import os
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import analysis, config, cycle, market, news, notify, report, scanner
+from . import analysis, config, cycle, daemon, market, news, notify, report, scanner
 
 log = logging.getLogger("market_reporter")
+DEFAULT_DATA = "site_data/data/latest.json"
 
 
 def auto_mode(now: datetime) -> str | None:
@@ -74,19 +76,53 @@ def run_cycle_mode(now: datetime, args) -> int:
     return 0
 
 
+def run_daemon_mode(args) -> int:
+    root = Path(__file__).resolve().parent.parent
+    loaded = daemon.load_env(root / ".env")
+    logging.getLogger("market_reporter").info("Wczytano %d ustawień z .env", loaded)
+    os.environ.setdefault("SCAN_ALWAYS", "1")  # lokalnie skanujemy całą dobę, także w weekendy
+    site = root / "web" / "out"
+    data = Path(args.data) if args.data != DEFAULT_DATA else (site / "data" / "latest.json" if site.is_dir() else Path(DEFAULT_DATA))
+    if args.serve and site.is_dir():
+        daemon.serve(site, args.serve)
+    has_channel = bool(os.environ.get("TELEGRAM_BOT_TOKEN") and os.environ.get("TELEGRAM_CHAT_ID")) or bool(os.environ.get("SMTP_HOST"))
+    if not has_channel and not args.dry_run:
+        log.warning("Brak TELEGRAM_BOT_TOKEN/TELEGRAM_CHAT_ID (ani SMTP) w .env - alerty będą tylko w tym oknie.")
+    if not os.environ.get("ANTHROPIC_API_KEY"):
+        log.warning("Brak ANTHROPIC_API_KEY - agent zbiera dane, ale bez analizy AI nie oceni wiadomości.")
+
+    def send(subject: str, text: str) -> None:
+        if args.dry_run or not deliver(subject, text):
+            print(f"\n=== {subject} ===\n{text}\n", flush=True)
+
+    def one(now: datetime, state: dict) -> dict:
+        return cycle.run(now, state, send, data, force_scan=args.force)
+
+    try:
+        return daemon.loop(one, send, Path(args.state).with_name("cycle_state.json"), args.interval, args.max_cycles)
+    except KeyboardInterrupt:
+        log.info("Zatrzymano.")
+        return 0
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description="Raporty: Anthropic + rynek USA + stopy")
-    p.add_argument("--mode", default="auto", choices=["auto", "premarket", "intraday", "close", "scan", "cycle"])
+    p.add_argument("--mode", default="auto", choices=["auto", "premarket", "intraday", "close", "scan", "cycle", "daemon"])
+    p.add_argument("--interval", type=int, default=10, help="tryb daemon: co ile minut skanować")
+    p.add_argument("--serve", type=int, default=0, help="tryb daemon: port lokalnego panelu (np. 8765)")
+    p.add_argument("--max-cycles", type=int, default=None, help=argparse.SUPPRESS)
     p.add_argument("--dry-run", action="store_true", help="nie wysyłaj, tylko wypisz/zapisz")
     p.add_argument("--state", default="state/last_snapshot.json")
     p.add_argument("--out-dir", default="reports")
     p.add_argument("--force", action="store_true", help="skanuj także poza oknem czasowym")
-    p.add_argument("--data", default="site_data/data/latest.json", help="plik JSON dla aplikacji webowej")
+    p.add_argument("--data", default=DEFAULT_DATA, help="plik JSON dla aplikacji webowej")
     p.add_argument("--briefing", choices=[k for _, k, _ in config.BRIEFING_SLOTS],
                    help="wymuś odprawę danego typu teraz (tryb cycle)")
     args = p.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 
+    if args.mode == "daemon":
+        return run_daemon_mode(args)
     now = datetime.now(timezone.utc)
     if args.mode == "cycle":
         return run_cycle_mode(now, args)
