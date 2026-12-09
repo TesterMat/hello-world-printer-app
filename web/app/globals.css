@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+:root { color-scheme: dark; }
+
+body {
+  background: #0a0a0a;
+  color: #ededed;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+input, select {
+  background: #171717;
+  border: 1px solid #333;
+  border-radius: 0.5rem;
+  padding: 0.4rem 0.6rem;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}

@@ -2,3 +2,7 @@
 .cache
 state/
 reports/
+site_data/
+web/out/
+web/.next/
+web/node_modules/

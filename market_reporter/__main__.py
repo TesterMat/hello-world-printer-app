@@ -15,7 +15,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import analysis, config, market, news, notify, report, scanner
+from . import analysis, config, cycle, market, news, notify, report, scanner
 
 log = logging.getLogger("market_reporter")
 
@@ -62,17 +62,34 @@ def run_scan_mode(now: datetime, args) -> int:
     return 0
 
 
+def run_cycle_mode(now: datetime, args) -> int:
+    state_path = Path(args.state).with_name("cycle_state.json")
+    state = report.load_state(state_path)
+
+    def send(subject: str, text: str) -> None:
+        print(text, flush=True) if args.dry_run else deliver(subject, text)
+
+    state = cycle.run(now, state, send, Path(args.data), force_slot=args.briefing, force_scan=args.force)
+    report.save_state(state_path, state)
+    return 0
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description="Raporty: Anthropic + rynek USA + stopy")
-    p.add_argument("--mode", default="auto", choices=["auto", "premarket", "intraday", "close", "scan"])
+    p.add_argument("--mode", default="auto", choices=["auto", "premarket", "intraday", "close", "scan", "cycle"])
     p.add_argument("--dry-run", action="store_true", help="nie wysyłaj, tylko wypisz/zapisz")
     p.add_argument("--state", default="state/last_snapshot.json")
     p.add_argument("--out-dir", default="reports")
     p.add_argument("--force", action="store_true", help="skanuj także poza oknem czasowym")
+    p.add_argument("--data", default="site_data/data/latest.json", help="plik JSON dla aplikacji webowej")
+    p.add_argument("--briefing", choices=[k for _, k, _ in config.BRIEFING_SLOTS],
+                   help="wymuś odprawę danego typu teraz (tryb cycle)")
     args = p.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 
     now = datetime.now(timezone.utc)
+    if args.mode == "cycle":
+        return run_cycle_mode(now, args)
     if args.mode == "scan":
         return run_scan_mode(now, args)
     mode = auto_mode(now) if args.mode == "auto" else args.mode

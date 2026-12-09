@@ -1,0 +1,158 @@
+"""Jeden cykl agenta (uruchamiany co 15 min):
+1. skan newsów i cen -> alert, jeśli istotne,
+2. odprawa, jeśli nadeszła jej pora (08:00, 13:00, 15:15, 16:00, 22:15 czasu PL, dni sesyjne NYSE),
+3. eksport danych JSON dla aplikacji webowej.
+Wolniej zmieniające się dane (SEC, fundamenty, stopy, kalendarz) są odświeżane rzadziej i trzymane w stanie.
+"""
+from __future__ import annotations
+
+import json
+import logging
+from datetime import datetime, timedelta
+from pathlib import Path
+
+from . import (briefing, calendar_events, config, fundamentals, market, news, scanner, sec)
+
+log = logging.getLogger(__name__)
+REFRESH = {"rates": timedelta(hours=1), "companies": timedelta(hours=1), "calendar": timedelta(hours=6)}
+MAX_ALERTS, MAX_BRIEFINGS = 60, 15
+
+
+def is_session(d) -> bool:
+    try:
+        import exchange_calendars as xc
+        return bool(xc.get_calendar("XNYS").is_session(d.isoformat()))
+    except Exception:
+        return d.weekday() < 5
+
+
+def due_slot(now: datetime, sent: list[str]) -> tuple[str, str, str] | None:
+    """Slot odprawy do wysłania: jego godzina minęła < 90 min temu i jeszcze go dziś nie wysłano."""
+    pl = now.astimezone(config.PL_TZ)
+    if pl.weekday() >= 5:
+        return None
+    session = is_session(pl.date())
+    for hhmm, key, title in config.BRIEFING_SLOTS:
+        h, m = map(int, hhmm.split(":"))
+        start = pl.replace(hour=h, minute=m, second=0, microsecond=0)
+        sid = f"{pl.date()}-{key}"
+        if start <= pl < start + timedelta(minutes=90) and sid not in sent:
+            if not session and key != "morning":
+                continue  # dzień bez sesji w USA: tylko raport poranny
+            return sid, key, title
+    return None
+
+
+def _stale(state: dict, name: str, now: datetime) -> bool:
+    ts = state.get("refreshed", {}).get(name)
+    return not ts or now - datetime.fromisoformat(ts) > REFRESH[name]
+
+
+def refresh_slow(state: dict, now: datetime, force: bool = False) -> None:
+    state.setdefault("refreshed", {})
+    status = state.setdefault("source_status", {})
+    if force or _stale(state, "rates", now):
+        rates = market.fetch_rates()
+        status["FRED (stopy, makro)"] = f"OK ({len(rates)})" if rates else "Błąd / brak danych"
+        if rates:
+            state["rates"] = rates
+        state["refreshed"]["rates"] = now.isoformat()
+    if force or _stale(state, "companies", now):
+        companies = []
+        try:
+            tmap = sec.ticker_map()
+            status["SEC EDGAR"] = "OK"
+        except Exception as exc:
+            tmap = None
+            status["SEC EDGAR"] = f"Błąd: {exc}"
+        for c in config.WATCHLIST:
+            ident = (sec.identity_and_filings(c["ticker"], tmap, c["name"]) if tmap is not None else
+                     {"verified": False, "status": "SEC EDGAR niedostępny - brak zweryfikowanych danych", "filings": []})
+            companies.append({**c, "identity": ident, "fundamentals": fundamentals.fetch(c["ticker"])})
+        state["companies"] = companies
+        state["refreshed"]["companies"] = now.isoformat()
+    if force or _stale(state, "calendar", now):
+        events, cal_status = calendar_events.fetch_calendar(now, [c["ticker"] for c in config.WATCHLIST])
+        status.update(cal_status)
+        if events:
+            state["calendar"] = events
+        state["refreshed"]["calendar"] = now.isoformat()
+
+
+def briefing_payload(now, quotes, state, news_by_section) -> dict:
+    pl_today = now.astimezone(config.PL_TZ).date().isoformat()
+    week = (now + timedelta(days=7)).isoformat()[:10]
+    return {
+        "czas_pl": now.astimezone(config.PL_TZ).strftime("%Y-%m-%d %H:%M"),
+        "notowania": {t: {k: q.get(k) for k in ("name", "price", "change_pct", "as_of")} for t, q in quotes.items()},
+        "stopy_i_makro": state.get("rates", {}),
+        "kalendarz_7_dni": [e for e in state.get("calendar", []) if pl_today <= e["date"][:10] <= week],
+        "spolki": [{"ticker": c["ticker"], "tozsamosc": c["identity"].get("status"),
+                    "ostatnie_dokumenty_sec": c["identity"].get("filings", [])[:5],
+                    "fundamenty": {k: c["fundamentals"].get(k) for k in (
+                        "price", "pre_market", "post_market", "market_cap", "revenue", "revenue_growth",
+                        "fcf", "pe", "ev_revenue", "analyst_rating", "target_mean", "reverse_dcf")}}
+                   for c in state.get("companies", [])],
+        "newsy": {s: [{"tytul": i.title, "zrodlo": i.source, "czas": i.published} for i in items[:10]]
+                  for s, items in news_by_section.items()},
+        "ostatnie_alerty": [a["text"][:500] for a in state.get("alerts", [])[:5]],
+    }
+
+
+def export(path: Path, now: datetime, quotes: dict, news_by_section: dict, state: dict) -> None:
+    official = {"Federal Reserve Board - All Press Releases"}
+    data = {
+        "meta": {"generated_at": now.isoformat(), "timezone": "Europe/Warsaw",
+                 "sources": state.get("source_status", {}),
+                 "zasada": "Prawdziwość informacji jest ważniejsza niż atrakcyjność prognozy."},
+        "quotes": quotes,
+        "rates": state.get("rates", {}),
+        "news": [{**i.to_dict(), "verification": "oficjalne źródło" if i.source in official
+                  else "agregator - niezweryfikowane"} for items in news_by_section.values() for i in items],
+        "calendar": state.get("calendar", []),
+        "explainers": calendar_events.EXPLAINERS,
+        "companies": state.get("companies", []),
+        "briefings": state.get("briefings", []),
+        "alerts": state.get("alerts", []),
+        "last_signal": state.get("scan", {}).get("last_signal"),
+    }
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, ensure_ascii=False, default=str))
+
+
+def run(now: datetime, state: dict, deliver, data_path: Path, force_slot: str | None = None,
+        force_scan: bool = False) -> dict:
+    news_by_section = news.fetch_all(now)
+    quotes = market.fetch_quotes()
+    state["source_status"] = {**state.get("source_status", {}),
+                              "Notowania (Yahoo Finance)": f"OK ({len(quotes)})" if quotes else "Błąd / brak danych",
+                              "Newsy (RSS)": f"OK ({sum(len(v) for v in news_by_section.values())})"}
+
+    # 1. skaner
+    if force_scan or scanner.scan_window(now):
+        alert, state["scan"] = scanner.run_scan(now, news_by_section, quotes, state.get("scan", {}))
+        if alert:
+            deliver("ALERT rynkowy", alert)
+            state["alerts"] = ([{"time": now.isoformat(), "text": alert,
+                                 "signal": state["scan"].get("last_signal")}] + state.get("alerts", []))[:MAX_ALERTS]
+
+    # 2. odprawa
+    slot = due_slot(now, state.get("sent_slots", []))
+    if force_slot:
+        slot = (f"{now.date()}-{force_slot}-manual", force_slot,
+                next(t for _, k, t in config.BRIEFING_SLOTS if k == force_slot))
+    refresh_slow(state, now, force=bool(slot) and _stale(state, "companies", now))
+    if slot:
+        sid, key, title = slot
+        prev = (state.get("briefings") or [{}])[0].get("content")
+        content = briefing.generate(key, briefing_payload(now, quotes, state, news_by_section), prev)
+        when = now.astimezone(config.PL_TZ).strftime("%d.%m %H:%M")
+        text = briefing.to_text(title, when, content, quotes)
+        deliver(f"{title} - {when}", text)
+        state["briefings"] = ([{"id": sid, "slot": key, "title": title, "time": now.isoformat(),
+                                "content": content, "text": text}] + state.get("briefings", []))[:MAX_BRIEFINGS]
+        state["sent_slots"] = (state.get("sent_slots", []) + [sid])[-30:]
+
+    # 3. eksport dla aplikacji
+    export(data_path, now, quotes, news_by_section, state)
+    return state

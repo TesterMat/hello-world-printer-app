@@ -14,7 +14,7 @@ RSS = """<?xml version="1.0"?><rss version="2.0"><channel><title>Feed</title>
 
 QUOTES = {
     "^GSPC": {"group": "Indeksy", "name": "S&P 500", "price": 6100.0, "prev_close": 6000.0, "change_pct": 1.6667},
-    "NVDA": {"group": "Powiązane z Anthropic", "name": "Nvidia", "price": 200.0, "prev_close": 210.0, "change_pct": -4.76},
+    "NVDA": {"group": "Anthropic i ekosystem", "name": "Nvidia", "price": 200.0, "prev_close": 210.0, "change_pct": -4.76},
 }
 
 
@@ -83,13 +83,57 @@ def test_scanner_ai_signal_gating(monkeypatch):
     from market_reporter import scanner
     state = {"time": "x", "seen": {}, "quotes": {}}
     items = {"Anthropic": news.parse_feed("Anthropic", RSS, NOW)}
-    sig = {"kierunek": "wzrost", "pewnosc": 70, "istotny": True, "horyzont": "dziś",
-           "instrumenty": [{"nazwa": "Amazon", "kierunek": "wzrost", "dlaczego": "inwestor"}],
-           "kluczowe_newsy": ["Anthropic raises new funding"], "uzasadnienie": "Nowe finansowanie.",
-           "ryzyka": "Już wycenione."}
+    sig = {"istotny": True, "pewnosc": 70, "co_sie_wydarzylo": "Anthropic pozyskał finansowanie (Reuters).",
+           "dlaczego_wazne": "Więcej gotówki na rozwój.", "wartosc_czy_nastroje": "oba",
+           "kierunek_ceny": "wzrost", "spolki": [{"ticker": "AMZN", "kierunek": "wzrost", "dlaczego": "inwestor"}],
+           "argumenty_przeciwne": "Może być już w cenie.", "do_potwierdzenia": "Komunikat IR.",
+           "zrodla": ["Anthropic raises new funding - Reuters"]}
     monkeypatch.setattr(scanner, "ai_signal", lambda *a: sig)
     alert, _ = scanner.run_scan(NOW, items, QUOTES, state)
-    assert "WZROST" in alert and "pewność 70%" in alert
+    assert "Co się wydarzyło? Anthropic pozyskał" in alert and "pewność 70%" in alert and "OBA" in alert
     monkeypatch.setattr(scanner, "ai_signal", lambda *a: {**sig, "pewnosc": 40})
     alert, _ = scanner.run_scan(NOW, items, QUOTES, state)
     assert alert is None
+
+
+def test_level_triggers_fire_once():
+    from market_reporter import scanner
+    wl = [{"ticker": "NVDA", "name": "Nvidia", "alerts": {"above": None, "below": 205}}]
+    assert scanner.level_triggers(QUOTES, {"NVDA": 210.0}, wl)  # 210 -> 200: przejście w dół
+    assert not scanner.level_triggers(QUOTES, {"NVDA": 201.0}, wl)  # już poniżej - bez powtórki
+
+
+def test_reverse_dcf_roundtrip():
+    from market_reporter import fundamentals as f
+    ev = f.dcf_value(100.0, 0.15)
+    assert abs(f.reverse_dcf(ev, 100.0) - 0.15) < 1e-6
+    assert f.reverse_dcf(ev, -5) is None
+
+
+def test_fred_yoy():
+    rows = "DATE,CPI\n" + "\n".join(f"2025-{m:02d}-01,{100 + m}" for m in range(1, 13)) + "\n2026-01-01,113.3\n"
+    date, val, _ = market.parse_fred_csv(rows, yoy=True)
+    assert date == "2026-01-01" and round(val, 2) == 12.18
+
+
+def test_due_slot(monkeypatch):
+    from market_reporter import cycle
+    monkeypatch.setattr(cycle, "is_session", lambda d: True)
+    t = datetime(2026, 12, 9, 14, 20, tzinfo=timezone.utc)  # 15:20 PL
+    sid, key, _ = cycle.due_slot(t, [])
+    assert key == "prep"
+    assert cycle.due_slot(t, [sid]) is None
+    monkeypatch.setattr(cycle, "is_session", lambda d: False)
+    assert cycle.due_slot(t, []) is None
+
+
+def test_ics_parse(monkeypatch):
+    from market_reporter import calendar_events as ce
+    ics = "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nDTSTART;TZID=US-Eastern:20261210T083000\r\nSUMMARY:Consumer Price Index for November 2026\r\nEND:VEVENT\r\nEND:VCALENDAR"
+
+    class R:
+        def read(self):
+            return ics.encode()
+    monkeypatch.setattr(ce.urllib.request, "urlopen", lambda *a, **k: R())
+    ev = ce._ics_events("https://example.invalid", NOW)
+    assert ev[0]["type"] == "cpi" and ev[0]["date"].startswith("2026-12-10T14:30")

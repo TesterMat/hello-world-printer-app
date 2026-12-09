@@ -1,0 +1,10 @@
+{
+  "_opis": "Obserwowane spółki. 'alerts': progi cenowe (USD) - alert gdy kurs przekroczy 'above' lub spadnie poniżej 'below'. null = brak progu.",
+  "companies": [
+    {"ticker": "ANT",   "name": "Anthropic", "query": "Anthropic",       "alerts": {"above": null, "below": null}},
+    {"ticker": "NVDA",  "name": "Nvidia",    "query": "Nvidia",          "alerts": {"above": null, "below": null}},
+    {"ticker": "AMZN",  "name": "Amazon",    "query": "Amazon AWS",      "alerts": {"above": null, "below": null}},
+    {"ticker": "GOOGL", "name": "Alphabet",  "query": "Alphabet Google", "alerts": {"above": null, "below": null}},
+    {"ticker": "MSFT",  "name": "Microsoft", "query": "Microsoft",       "alerts": {"above": null, "below": null}}
+  ]
+}

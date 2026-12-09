@@ -18,7 +18,7 @@ log = logging.getLogger(__name__)
 # Progi ruchu od poprzedniego skanu (w %), po przekroczeniu -> alert bez względu na AI
 MOVE_THRESHOLDS = {
     "^GSPC": 0.5, "^IXIC": 0.7, "ES=F": 0.5, "NQ=F": 0.7, "^VIX": 8.0,
-    "AMZN": 1.5, "GOOGL": 1.5, "NVDA": 2.0, "MSFT": 1.5, "CRM": 2.0,
+    "ANT": 2.0, "AMZN": 1.5, "GOOGL": 1.5, "NVDA": 2.0, "MSFT": 1.5, "CRM": 2.0,
     "^TNX": 2.0, "CL=F": 2.0, "BTC-USD": 3.0, "USDPLN=X": 0.7,
 }
 SEEN_TTL_HOURS = 36
@@ -26,44 +26,50 @@ SEEN_TTL_HOURS = 36
 SIGNAL_SCHEMA = {
     "type": "object",
     "properties": {
-        "kierunek": {"type": "string", "enum": ["wzrost", "spadek", "neutralnie", "niepewnie"]},
-        "pewnosc": {"type": "integer", "description": "0-100"},
         "istotny": {"type": "boolean", "description": "czy warto teraz powiadomić inwestora"},
-        "horyzont": {"type": "string"},
-        "instrumenty": {
+        "pewnosc": {"type": "integer", "description": "0-100, uczciwie skalibrowana"},
+        "co_sie_wydarzylo": {"type": "string", "description": "fakty, z nazwą źródła"},
+        "dlaczego_wazne": {"type": "string", "description": "dlaczego to ważne dla obserwowanych spółek, prostym językiem"},
+        "wartosc_czy_nastroje": {"type": "string", "enum": ["wartość firmy", "nastroje rynku", "oba", "niejasne"]},
+        "kierunek_ceny": {"type": "string", "enum": ["wzrost", "spadek", "neutralnie", "niepewnie"],
+                          "description": "możliwy krótkoterminowy kierunek ceny"},
+        "spolki": {
             "type": "array",
             "items": {
                 "type": "object",
                 "properties": {
-                    "nazwa": {"type": "string"},
+                    "ticker": {"type": "string"},
                     "kierunek": {"type": "string", "enum": ["wzrost", "spadek", "neutralnie"]},
                     "dlaczego": {"type": "string"},
                 },
-                "required": ["nazwa", "kierunek", "dlaczego"],
+                "required": ["ticker", "kierunek", "dlaczego"],
                 "additionalProperties": False,
             },
         },
-        "kluczowe_newsy": {"type": "array", "items": {"type": "string"}},
-        "uzasadnienie": {"type": "string"},
-        "ryzyka": {"type": "string"},
+        "argumenty_przeciwne": {"type": "string"},
+        "do_potwierdzenia": {"type": "string", "description": "co wymaga sprawdzenia w źródle oficjalnym"},
+        "zrodla": {"type": "array", "items": {"type": "string"}, "description": "tytuły i źródła użytych nagłówków"},
     },
-    "required": ["kierunek", "pewnosc", "istotny", "horyzont", "instrumenty",
-                 "kluczowe_newsy", "uzasadnienie", "ryzyka"],
+    "required": ["istotny", "pewnosc", "co_sie_wydarzylo", "dlaczego_wazne", "wartosc_czy_nastroje",
+                 "kierunek_ceny", "spolki", "argumenty_przeciwne", "do_potwierdzenia", "zrodla"],
     "additionalProperties": False,
 }
 
-SYSTEM = """Jesteś agentem rynkowym inwestora indywidualnego (piszesz po polsku). Co 15 minut dostajesz
-NOWE nagłówki (od poprzedniego skanu) i ruchy cen. Oceń, czy w najbliższych godzinach rynek USA
-(i spółki powiązane z Anthropic: Amazon, Alphabet, Nvidia, Microsoft, Salesforce) może pójść w górę czy w dół.
+SYSTEM = """Jesteś agentem alertów inwestora indywidualnego (piszesz po polsku, prostym językiem).
+Co 15 minut dostajesz NOWE nagłówki (od poprzedniego skanu, w tym wypowiedzi prezesów, Fed i polityków)
+oraz ruchy cen. Obserwowane spółki: Anthropic (Nasdaq: ANT, debiut 19.11.2026), Nvidia, Amazon, Alphabet, Microsoft.
 Zasady:
-- Opieraj się wyłącznie na dostarczonych danych. Nie wymyślaj faktów ani liczb.
-- "istotny" = true tylko dla rzeczy, które realnie mogą ruszyć ceną: dane makro (CPI, NFP, Fed),
-  niespodzianki w wynikach, duże transakcje/finansowanie, regulacje, wydarzenia geopolityczne,
-  wyraźne ruchy cen/VIX. Rutynowe artykuły i komentarze = false.
-- "pewnosc" kalibruj uczciwie: rynek jest w dużej mierze nieprzewidywalny; >75 tylko przy bardzo
-  wyraźnym katalizatorze potwierdzonym ruchem cen.
-- Gdy nagłówki dotyczą już wycenionego zdarzenia (cena dawno zareagowała), zaznacz to.
-- Nie wydawaj poleceń kupna/sprzedaży - podawaj kierunek, uzasadnienie i ryzyka. Zwięźle."""
+- Opieraj się wyłącznie na dostarczonych danych. Nie wymyślaj faktów, liczb ani cytatów.
+- Nagłówki pochodzą z agregatora i są niezweryfikowane - wskaż, co trzeba potwierdzić.
+- Rozróżnij: czy wydarzenie zmienia WARTOŚĆ firmy (przyszłe przepływy pieniężne), czy głównie NASTROJE (cenę).
+  Optymistyczny wywiad prezesa to zwykle nastroje; duży kontrakt czy trwała zmiana marż - wartość.
+- "istotny" = true tylko gdy coś realnie może ruszyć ceną: dane makro (CPI, NFP, Fed), niespodzianki w wynikach,
+  duże kontrakty/finansowanie, regulacje, lock-up/zmiany indeksów, ważne wypowiedzi zarządów, wyraźne ruchy cen/VIX.
+  Rutynowe artykuły i komentarze = false.
+- "pewnosc" kalibruj uczciwie: rynek jest w dużej mierze nieprzewidywalny; >75 tylko przy bardzo wyraźnym
+  katalizatorze potwierdzonym ruchem cen. Zaznacz, jeśli wydarzenie może być już w cenie.
+- Brak związku przyczynowego tylko na podstawie zbieżności w czasie.
+- Nie wydawaj poleceń kupna/sprzedaży."""
 
 
 def _prune_seen(seen: dict, now: datetime) -> dict:
@@ -126,23 +132,43 @@ def ai_signal(new_news: list, quotes: dict, moves: dict) -> dict | None:
 ARROWS = {"wzrost": "🟢▲", "spadek": "🔴▼", "neutralnie": "⚪", "niepewnie": "🟡?"}
 
 
-def render_alert(now: datetime, signal: dict | None, triggers: list, quotes: dict, new_news: list) -> str:
-    ny = now.astimezone(config.NY_TZ)
-    lines = [f"⚡ ALERT RYNKOWY {ny:%H:%M} NY ({ny:%d.%m})"]
+def level_triggers(quotes: dict, prev_quotes: dict, watchlist: list) -> list[str]:
+    """Progi cenowe użytkownika z watchlist.json - alert przy przekroczeniu (raz, w momencie przejścia)."""
+    hits = []
+    for c in watchlist:
+        t, q = c["ticker"], quotes.get(c["ticker"])
+        if not q:
+            continue
+        price, prev = q["price"], prev_quotes.get(t)
+        above, below = (c.get("alerts") or {}).get("above"), (c.get("alerts") or {}).get("below")
+        if above and price >= above and (prev is None or prev < above):
+            hits.append(f"{c['name']} ({t}) przekroczył Twój próg {above} USD: kurs {price:,.2f}")
+        if below and price <= below and (prev is None or prev > below):
+            hits.append(f"{c['name']} ({t}) spadł poniżej Twojego progu {below} USD: kurs {price:,.2f}")
+    return hits
+
+
+def render_alert(now: datetime, signal: dict | None, triggers: list, quotes: dict, new_news: list,
+                 levels: list | None = None) -> str:
+    pl = now.astimezone(config.PL_TZ)
+    lines = [f"⚡ ALERT {pl:%H:%M} (czas PL, {pl:%d.%m})"]
+    for lv in levels or []:
+        lines.append(f"🎯 {lv}")
     if signal:
         lines += [
-            f"{ARROWS.get(signal['kierunek'], '')} Kierunek: {signal['kierunek'].upper()} "
-            f"(pewność {signal['pewnosc']}%, horyzont: {signal['horyzont']})",
             "",
-            signal["uzasadnienie"],
+            f"❓ Co się wydarzyło? {signal['co_sie_wydarzylo']}",
+            f"💡 Dlaczego to ważne? {signal['dlaczego_wazne']}",
+            f"⚖️ Wartość czy nastroje? {signal['wartosc_czy_nastroje'].upper()}",
+            f"{ARROWS.get(signal['kierunek_ceny'], '')} Możliwy kierunek ceny: {signal['kierunek_ceny']} "
+            f"(pewność {signal['pewnosc']}%)",
         ]
-        if signal["instrumenty"]:
-            lines.append("")
-            for i in signal["instrumenty"]:
-                lines.append(f"{ARROWS.get(i['kierunek'], '')} {i['nazwa']}: {i['dlaczego']}")
-        if signal["kluczowe_newsy"]:
-            lines += ["", "Kluczowe newsy:"] + [f"• {n}" for n in signal["kluczowe_newsy"]]
-        lines += ["", f"⚠️ Ryzyka: {signal['ryzyka']}"]
+        for i in signal["spolki"]:
+            lines.append(f"  {ARROWS.get(i['kierunek'], '')} {i['ticker']}: {i['dlaczego']}")
+        lines += ["", f"↔️ Argumenty przeciwne: {signal['argumenty_przeciwne']}",
+                  f"🔎 Do potwierdzenia: {signal['do_potwierdzenia']}"]
+        if signal["zrodla"]:
+            lines += ["Źródła:"] + [f"• {z}" for z in signal["zrodla"][:5]]
     if triggers:
         lines += ["", "Ruchy cen od poprzedniego skanu (~15 min):"]
         for t, mv in triggers:
@@ -162,6 +188,7 @@ def run_scan(now: datetime, news_by_section: dict, quotes: dict, state: dict) ->
     new_news = [i for i in all_items if i.key not in seen]
     moves = {t: (q["price"] / prev_quotes[t] - 1) * 100 for t, q in quotes.items() if prev_quotes.get(t)}
     triggers = price_triggers(quotes, prev_quotes)
+    levels = level_triggers(quotes, prev_quotes, config.WATCHLIST)
 
     for i in all_items:
         seen.setdefault(i.key, now.isoformat())
@@ -172,20 +199,21 @@ def run_scan(now: datetime, news_by_section: dict, quotes: dict, state: dict) ->
         log.info("Pierwszy skan - zapisuję stan bazowy, bez alertu.")
         return None, new_state
     log.info("Nowe newsy: %d, wyzwalacze cenowe: %d", len(new_news), len(triggers))
-    if not new_news and not triggers:
+    if not new_news and not triggers and not levels:
         return None, new_state
 
     signal = ai_signal(new_news, quotes, moves) if new_news or triggers else None
+    new_state["last_signal"] = signal
     min_conf = int(os.environ.get("ALERT_MIN_CONFIDENCE", "60"))
     ai_alert = bool(signal and signal["istotny"] and signal["pewnosc"] >= min_conf)
     if signal:
-        log.info("Sygnał: %s %s%% istotny=%s", signal["kierunek"], signal["pewnosc"], signal["istotny"])
-    if not (ai_alert or triggers):
+        log.info("Sygnał: %s %s%% istotny=%s", signal["kierunek_ceny"], signal["pewnosc"], signal["istotny"])
+    if not (ai_alert or triggers or levels):
         return None, new_state
-    return render_alert(now, signal, triggers, quotes, new_news), new_state
+    return render_alert(now, signal if ai_alert else None, triggers, quotes, new_news, levels), new_state
 
 
 def scan_window(now: datetime) -> bool:
-    """Skanujemy w dni robocze 7:00-17:59 NY (przed sesją, sesja, tuż po)."""
-    ny = now.astimezone(config.NY_TZ)
-    return ny.weekday() < 5 and 7 <= ny.hour <= 17
+    """Skanujemy w dni robocze 7:00-23:59 czasu polskiego (Europa, przed sesją USA, sesja, tuż po)."""
+    pl = now.astimezone(config.PL_TZ)
+    return pl.weekday() < 5 and 7 <= pl.hour <= 23

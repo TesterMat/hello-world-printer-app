@@ -1,3 +1,4 @@
 feedparser>=6.0
 yfinance>=0.2.50
 anthropic>=2.18
+exchange_calendars>=4.5

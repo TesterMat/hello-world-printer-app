@@ -1,0 +1,108 @@
+name: Rational Investor (agent co 15 min + aplikacja)
+
+on:
+  schedule:
+    # Co 15 min w dni robocze, 05-22 UTC (= ok. 06:00-24:00 czasu PL). Skrypt sam pilnuje:
+    # skanera (alerty), odpraw o 08:00, 13:00, 15:15, 16:00, 22:15 czasu PL (dni sesyjne NYSE)
+    # i eksportu danych do aplikacji. GitHub może opóźniać uruchomienia o kilka-kilkanaście minut.
+    - cron: "*/15 5-22 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      briefing:
+        description: "Wymuś odprawę teraz"
+        type: choice
+        default: "brak"
+        options: [brak, morning, presession, prep, verify, summary]
+      force_scan:
+        description: "Skanuj także poza oknem czasowym"
+        type: boolean
+        default: false
+
+concurrency:
+  group: rational-investor
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  agent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: market_reporter/requirements.txt
+      - run: pip install -r market_reporter/requirements.txt
+
+      - name: Przywróć stan agenta
+        uses: actions/cache/restore@v4
+        with:
+          path: state
+          key: agent-state-${{ github.run_id }}
+          restore-keys: agent-state-
+
+      - name: Cykl agenta (skan, odprawa, eksport danych)
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+          ALERT_MIN_CONFIDENCE: ${{ vars.ALERT_MIN_CONFIDENCE || '60' }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          REPORT_EMAIL_FROM: ${{ secrets.REPORT_EMAIL_FROM }}
+          REPORT_EMAIL_TO: ${{ secrets.REPORT_EMAIL_TO }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          BRIEFING: ${{ inputs.briefing }}
+          FORCE_SCAN: ${{ inputs.force_scan }}
+        run: |
+          ARGS="--mode cycle --data site_data/data/latest.json"
+          if [ -n "$BRIEFING" ] && [ "$BRIEFING" != "brak" ]; then ARGS="$ARGS --briefing $BRIEFING"; fi
+          if [ "$FORCE_SCAN" = "true" ]; then ARGS="$ARGS --force"; fi
+          # stdout (treść alertów) nie trafia do publicznych logów
+          python -m market_reporter $ARGS > /dev/null
+
+      - name: Zapisz stan agenta
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: state
+          key: agent-state-${{ github.run_id }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Zbuduj aplikację (PWA)
+        working-directory: web
+        env:
+          NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          mkdir -p out/data && cp ../site_data/data/latest.json out/data/
+          touch out/.nojekyll
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/out
+
+  deploy:
+    needs: agent
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

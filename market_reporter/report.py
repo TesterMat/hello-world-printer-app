@@ -87,7 +87,7 @@ def market_rows(quotes: dict, moves: dict):
 
 def top_movers(quotes: dict, n: int = 3) -> list[str]:
     stocks = [(q["name"], q["change_pct"]) for q in quotes.values()
-              if q["change_pct"] is not None and q["group"] == "Powiązane z Anthropic"]
+              if q["change_pct"] is not None and q["group"] == "Anthropic i ekosystem"]
     stocks.sort(key=lambda x: abs(x[1]), reverse=True)
     return [f"{n_} {_fmt_pct(c)}" for n_, c in stocks[:n]]
 

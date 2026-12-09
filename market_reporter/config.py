@@ -1,14 +1,27 @@
 """Konfiguracja: zapytania newsowe, tickery, serie stóp procentowych."""
+import json
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 NY_TZ = ZoneInfo("America/New_York")
+PL_TZ = ZoneInfo("Europe/Warsaw")
+
+WATCHLIST = json.loads((Path(__file__).parent / "watchlist.json").read_text())["companies"]
 
 # Zapytania do Google News RSS (sekcja -> lista zapytań)
 NEWS_QUERIES = {
     "Anthropic": [
         "Anthropic",
         "Anthropic Claude",
-        "Anthropic funding OR valuation OR IPO",
+        "Anthropic stock ANT Nasdaq",
+        "Anthropic lock-up OR Nasdaq-100 OR analyst rating",
+    ],
+    # RADAR: wypowiedzi zarządów, konkurencji i decydentów
+    "Radar wypowiedzi": [
+        '"Dario Amodei" OR "Daniela Amodei"',
+        '"Jensen Huang" OR "Sam Altman" OR "Sundar Pichai"',
+        '"Andy Jassy" OR "Satya Nadella" OR "Elon Musk" xAI OR "Mark Zuckerberg" AI',
+        "Powell OR FOMC OR \"Fed governor\" said",
     ],
     "Rynek USA": [
         "stock market today Wall Street",
@@ -38,8 +51,8 @@ EXTRA_FEEDS = {
     ],
 }
 
-# Notowania (Yahoo Finance przez yfinance). Anthropic nie jest spółką
-# publiczną, więc śledzimy główne powiązane spółki (inwestorzy/partnerzy).
+# Notowania (Yahoo Finance przez yfinance, dane opóźnione). Anthropic: Nasdaq, ticker ANT
+# (tożsamość weryfikowana dodatkowo w SEC EDGAR - patrz sec.py).
 TICKERS = {
     "Indeksy": {
         "^GSPC": "S&P 500",
@@ -50,7 +63,8 @@ TICKERS = {
         "ES=F": "Kontrakty S&P 500",
         "NQ=F": "Kontrakty Nasdaq 100",
     },
-    "Powiązane z Anthropic": {
+    "Anthropic i ekosystem": {
+        "ANT": "Anthropic",
         "AMZN": "Amazon (inwestor, AWS)",
         "GOOGL": "Alphabet (inwestor, Google Cloud)",
         "NVDA": "Nvidia (chipy AI)",
@@ -67,6 +81,7 @@ TICKERS = {
         "DX-Y.NYB": "Indeks dolara (DXY)",
         "EURUSD=X": "EUR/USD",
         "USDPLN=X": "USD/PLN",
+        "EURPLN=X": "EUR/PLN",
         "GC=F": "Złoto",
         "CL=F": "Ropa WTI",
         "BTC-USD": "Bitcoin",
@@ -81,8 +96,24 @@ FRED_SERIES = {
     "DGS10": "US 10Y (%)",
     "T10Y2Y": "Spread 10Y-2Y (pp)",
     "MORTGAGE30US": "Kredyt hipoteczny 30Y (%)",
+    "CPIAUCSL": "CPI - indeks cen konsumpcyjnych",
+    "PPIFIS": "PPI - ceny producentów",
+    "UNRATE": "Stopa bezrobocia (%)",
+    "PAYEMS": "Zatrudnienie poza rolnictwem (tys.)",
+    "GDPC1": "Realny PKB (mld USD)",
+    "M2SL": "Podaż pieniądza M2 (mld USD)",
+    "WALCL": "Bilans Fed (mln USD)",
 }
 
 MAX_NEWS_PER_SECTION = 15
 NEWS_LOOKBACK_HOURS = 24
 CLAUDE_MODEL = "claude-opus-5-5"
+
+# Godziny odpraw (czas polski) - wg specyfikacji
+BRIEFING_SLOTS = [
+    ("08:00", "morning", "Raport poranny"),
+    ("13:00", "presession", "Analiza przedsesyjna"),
+    ("15:15", "prep", "Przygotowanie do sesji"),
+    ("16:00", "verify", "Weryfikacja scenariuszy"),
+    ("22:15", "summary", "Podsumowanie dnia"),
+]

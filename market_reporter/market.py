@@ -37,22 +37,34 @@ def fetch_quotes() -> dict[str, dict]:
                 "price": price,
                 "prev_close": prev,
                 "change_pct": (price / prev - 1) * 100 if prev else None,
+                "as_of": str(closes.index[-1].date()),
+                "source": "Yahoo Finance (dane opóźnione)",
             }
         except Exception as exc:
             log.warning("Brak danych dla %s: %s", ticker, exc)
     return out
 
 
-def parse_fred_csv(text: str) -> tuple[str, float, float | None] | None:
-    """Ostatnia i poprzednia wartość z CSV FRED: (data, wartość, poprzednia)."""
-    rows = [r for r in csv.reader(io.StringIO(text))][1:]
+YOY_SERIES = {"CPIAUCSL", "PPIFIS"}  # pokazujemy zmianę r/r w %, nie poziom indeksu
+
+
+def _fred_values(text: str) -> list[tuple[str, float]]:
     vals = []
-    for r in rows:
+    for r in list(csv.reader(io.StringIO(text)))[1:]:
         if len(r) >= 2 and r[1] not in ("", "."):
             try:
                 vals.append((r[0], float(r[1])))
             except ValueError:
                 pass
+    return vals
+
+
+def parse_fred_csv(text: str, yoy: bool = False) -> tuple[str, float, float | None] | None:
+    """Ostatnia i poprzednia wartość z CSV FRED: (data, wartość, poprzednia).
+    yoy=True: zmiana rok do roku w % (dla serii miesięcznych)."""
+    vals = _fred_values(text)
+    if yoy:
+        vals = [(vals[i][0], (vals[i][1] / vals[i - 12][1] - 1) * 100) for i in range(12, len(vals))]
     if not vals:
         return None
     date, val = vals[-1]
@@ -63,13 +75,15 @@ def parse_fred_csv(text: str) -> tuple[str, float, float | None] | None:
 def fetch_rates() -> dict[str, dict]:
     out = {}
     for sid, name in config.FRED_SERIES.items():
-        url = f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}&cosd=2025-01-01"
+        url = f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}&cosd=2024-01-01"
         try:
             with urllib.request.urlopen(url, timeout=20) as resp:
-                parsed = parse_fred_csv(resp.read().decode())
+                parsed = parse_fred_csv(resp.read().decode(), yoy=sid in YOY_SERIES)
             if parsed:
                 date, val, prev = parsed
-                out[sid] = {"name": name, "date": date, "value": val, "prev": prev}
+                label = name + (" r/r (%)" if sid in YOY_SERIES else "")
+                out[sid] = {"name": label, "date": date, "value": val, "prev": prev, "source": "FRED",
+                            "url": f"https://fred.stlouisfed.org/series/{sid}"}
         except Exception as exc:
             log.warning("FRED %s nieudane: %s", sid, exc)
     return out
