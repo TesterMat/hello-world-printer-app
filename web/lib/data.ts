@@ -55,19 +55,23 @@ export type Data = {
 };
 
 export function useData() {
-  const [data, setData] = useState<Data | null>(null);
+  return useJson<Data>("latest.json");
+}
+
+export function useJson<T>(file: string) {
+  const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
     const load = () =>
-      fetch(`${BASE}/data/latest.json`, { cache: "no-store" })
+      fetch(`${BASE}/data/${file}`, { cache: "no-store" })
         .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
         .then((d) => { if (alive) { setData(d); setError(null); } })
         .catch((e) => alive && setError(String(e)));
     load();
     const id = setInterval(load, 5 * 60 * 1000);
     return () => { alive = false; clearInterval(id); };
-  }, []);
+  }, [file]);
   return { data, error };
 }
 

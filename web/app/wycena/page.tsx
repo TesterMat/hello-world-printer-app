@@ -2,7 +2,8 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Card, Details, Page, Src } from "@/components/ui";
-import { big, num, pct, useData, useStored } from "@/lib/data";
+import { big, num, pct, plTime, useData, useStored } from "@/lib/data";
+import { mos, useRadar, type Proposal } from "@/lib/radar";
 import { impliedGrowth, perShare, type Inputs, type Scenario } from "@/lib/valuation";
 
 const DEFAULT_SCEN: Scenario[] = [
@@ -41,6 +42,17 @@ function Valuation() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [company, ticker]);
 
+  const { data: radar } = useRadar();
+  const proposals = (radar?.statements || []).filter((s) => s.wycena?.ticker === ticker).map((s) => ({ s, p: s.wycena as Proposal }));
+  const [applied, setApplied] = useState<string | null>(null);
+  const apply = (id: string, p: Proposal) => {
+    const ni = { ...inp }; const ns = scen.map((x) => ({ ...x }));
+    for (const z of p.zmiany) {
+      if (z.parametr in ni) (ni as Record<string, number>)[z.parametr] = z.jest;
+      else if (["g1", "g2", "marginT"].includes(z.parametr)) (ns[1] as unknown as Record<string, number>)[z.parametr] = z.jest;
+    }
+    setInp(ni); setScen(ns); setApplied(id);
+  };
   const set = (k: keyof Inputs) => (v: number) => setInp({ ...inp, [k]: v });
   const values = scen.map((s) => perShare(inp, s));
   const valid = values.every(Number.isFinite);
@@ -102,6 +114,25 @@ function Valuation() {
           <Field label="Wzrost po 10 latach" unit="%" value={inp.tg} onChange={set("tg")} scale={0.01} />
         </div>
         <Src>Wstępnie wypełnione danymi z Yahoo Finance ({company?.fundamentals?.source ? "agregator" : "brak"}) – zweryfikuj w raporcie SEC. Zmiany zapisują się na tym urządzeniu.</Src>
+      </Card>
+
+      <Card title="Propozycje zmian z RADARU">
+        {proposals.length ? proposals.slice(-5).reverse().map(({ s, p }) => (
+          <div key={s.id} className="mb-3 border-b border-neutral-800 pb-3 text-sm last:border-0">
+            <p className="text-xs text-neutral-400">{plTime(s.published)} · {s.analiza.kto} · <a className="underline" href={s.url} target="_blank" rel="noreferrer">{s.source}</a></p>
+            <dl className="mt-1 grid grid-cols-2 gap-x-3 gap-y-1 tabular-nums">
+              <dt className="text-neutral-400">Poprzednia wycena</dt><dd>{p.poprzednia_wycena != null ? `${num(p.poprzednia_wycena)} USD` : "—"}</dd>
+              <dt className="text-neutral-400">Nowa szacowana</dt><dd><b>{p.nowa_wycena != null ? `${num(p.nowa_wycena)} USD` : "—"}</b></dd>
+              <dt className="text-neutral-400">Cena rynkowa</dt><dd>{p.cena_rynkowa != null ? `${num(p.cena_rynkowa)} USD` : "—"}</dd>
+              <dt className="text-neutral-400">Margines bezpieczeństwa</dt><dd>{mos(p.margines_bezpieczenstwa)}</dd>
+              <dt className="text-neutral-400">Niepewność</dt><dd>{p.niepewnosc}</dd>
+            </dl>
+            <p className="mt-1"><b>Przyczyna:</b> {p.przyczyna}</p>
+            <ul className="list-disc pl-5 text-xs">{p.zmiany.map((z, i) => <li key={i}>{z.opis}: {["revenue", "cash", "debt"].includes(z.parametr) ? `${big(z.bylo)} → ${big(z.jest)}` : `${num(z.bylo, 3)} → ${num(z.jest, 3)}`} – {z.uzasadnienie}</li>)}</ul>
+            <button onClick={() => apply(s.id, p)} className="mt-2 rounded-lg bg-sky-700 px-3 py-1 text-xs">{applied === s.id ? "✓ Zastosowano w Twoim modelu" : "Zastosuj w moim modelu (scenariusz bazowy)"}</button>
+          </div>
+        )) : <p className="text-sm text-neutral-400">Brak propozycji. RADAR proponuje zmianę tylko, gdy wypowiedź zawiera nowe, konkretne dane – nie z powodu samego tonu.</p>}
+        <Src>Propozycje liczone na modelu bazowym agenta; nigdy nie są stosowane automatycznie. Twój model mógł mieć inne założenia.</Src>
       </Card>
 
       <Card title="Scenariusze (Twoje założenia)">

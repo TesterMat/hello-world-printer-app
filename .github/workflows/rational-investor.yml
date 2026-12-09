@@ -53,6 +53,10 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
           ALERT_MIN_CONFIDENCE: ${{ vars.ALERT_MIN_CONFIDENCE || '60' }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          RADAR_MAX_PER_DAY: ${{ vars.RADAR_MAX_PER_DAY || '60' }}
+          RADAR_MAX_PER_RUN: ${{ vars.RADAR_MAX_PER_RUN || '8' }}
+          RADAR_MIN_CONFIDENCE: ${{ vars.RADAR_MIN_CONFIDENCE || '55' }}
           SMTP_HOST: ${{ secrets.SMTP_HOST }}
           SMTP_PORT: ${{ secrets.SMTP_PORT }}
           SMTP_USER: ${{ secrets.SMTP_USER }}
@@ -90,7 +94,7 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npm run build
-          mkdir -p out/data && cp ../site_data/data/latest.json out/data/
+          mkdir -p out/data && cp ../site_data/data/*.json out/data/
           touch out/.nojekyll
 
       - uses: actions/upload-pages-artifact@v3

@@ -53,7 +53,7 @@ export function Details({ summary, children }: { summary: string; children: Reac
 
 const TABS = [
   ["/", "Dzisiaj", "☀️"], ["/kalendarz/", "Kalendarz", "📅"], ["/spolki/", "Spółki", "🏢"],
-  ["/wycena/", "Wycena", "⚖️"], ["/newsy/", "Newsy", "📰"], ["/kalkulator/", "Kalkulator", "🧮"],
+  ["/wycena/", "Wycena", "⚖️"], ["/radar/", "Radar", "📡"], ["/kalkulator/", "Kalkulator", "🧮"],
   ["/alerty/", "Alerty", "⚡"],
 ] as const;
 
@@ -81,7 +81,7 @@ export function Nav() {
 export function Freshness() {
   const { data, error } = useData();
   if (error) return <Badge kind="bad">Brak danych ({error})</Badge>;
-  if (!data) return <Badge>Ładowanie…</Badge>;
+  if (!data?.meta) return <Badge>Ładowanie…</Badge>;
   const age = (Date.now() - new Date(data.meta.generated_at).getTime()) / 60000;
   return <Badge kind={age > 60 ? "warn" : "ok"}>Dane z {plTime(data.meta.generated_at)}{age > 60 ? " – nieaktualne" : ""}</Badge>;
 }

@@ -16,13 +16,6 @@ NEWS_QUERIES = {
         "Anthropic stock ANT Nasdaq",
         "Anthropic lock-up OR Nasdaq-100 OR analyst rating",
     ],
-    # RADAR: wypowiedzi zarządów, konkurencji i decydentów
-    "Radar wypowiedzi": [
-        '"Dario Amodei" OR "Daniela Amodei"',
-        '"Jensen Huang" OR "Sam Altman" OR "Sundar Pichai"',
-        '"Andy Jassy" OR "Satya Nadella" OR "Elon Musk" xAI OR "Mark Zuckerberg" AI',
-        "Powell OR FOMC OR \"Fed governor\" said",
-    ],
     "Rynek USA": [
         "stock market today Wall Street",
         "S&P 500 Nasdaq Dow Jones",

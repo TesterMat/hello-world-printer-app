@@ -28,11 +28,22 @@ FORMS = {
 }
 
 
+def get_json(url: str):
+    return _get_json(url)
+
+
 def _get_json(url: str):
     ua = os.environ.get("SEC_USER_AGENT", "RationalInvestor research (configure SEC_USER_AGENT)")
     req = urllib.request.Request(url, headers={"User-Agent": ua, "Accept": "application/json"})
     with urllib.request.urlopen(req, timeout=30) as resp:
         return json.loads(resp.read().decode())
+
+
+def get_text(url: str, limit: int = 2_000_000) -> str:
+    ua = os.environ.get("SEC_USER_AGENT", "RationalInvestor research (configure SEC_USER_AGENT)")
+    req = urllib.request.Request(url, headers={"User-Agent": ua})
+    with urllib.request.urlopen(req, timeout=40) as resp:
+        return resp.read(limit).decode("utf-8", "ignore")
 
 
 def ticker_map() -> dict[str, dict]:
@@ -41,7 +52,7 @@ def ticker_map() -> dict[str, dict]:
     return {row[fields.index("ticker")].upper(): dict(zip(fields, row)) for row in data["data"]}
 
 
-def identity_and_filings(ticker: str, tmap: dict, expected_name: str, limit: int = 15) -> dict:
+def identity_and_filings(ticker: str, tmap: dict, expected_name: str, limit: int = 40) -> dict:
     """Weryfikuje: ticker istnieje w EDGAR, nazwa prawna zawiera oczekiwaną nazwę, giełda."""
     row = tmap.get(ticker.upper())
     if not row:
@@ -66,6 +77,7 @@ def identity_and_filings(ticker: str, tmap: dict, expected_name: str, limit: int
                 out["filings"].append({
                     "form": form, "opis": FORMS[form], "date": recent["filingDate"][i],
                     "url": f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{acc}/{recent['primaryDocument'][i]}",
+                    "accession": acc, "primary": recent["primaryDocument"][i],
                 })
                 if len(out["filings"]) >= limit:
                     break

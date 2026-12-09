@@ -11,8 +11,8 @@ GitHub Actions (co 15 min, dni robocze)              GitHub Pages (PWA, telefon 
 ┌────────────────────────────────────────────┐       ┌─────────────────────────────────────┐
 │ market_reporter (Python)                   │       │ web/ (Next.js + TypeScript +        │
 │  news.py      Google News RSS, MarketWatch,│       │       Tailwind, statyczny eksport)  │
-│               CNBC, Fed + RADAR wypowiedzi │       │  Dzisiaj · Kalendarz · Spółki ·     │
-│  market.py    Yahoo Finance (opóźnione),   │ JSON  │  Wycena · Newsy · Kalkulator ·      │
+│               CNBC, Fed                    │       │  Dzisiaj · Kalendarz · Spółki ·     │
+│  market.py    Yahoo Finance (opóźnione),   │ JSON  │  Wycena · Radar · Kalkulator ·      │
 │               FRED (stopy, CPI, PPI, ...)  │──────▶│  Alerty                             │
 │  sec.py       SEC EDGAR: CIK, nazwa prawna,│ data/ │  Portfel/ustawienia: tylko w        │
 │               giełda, 8-K, 10-Q, Form 4... │latest │  przeglądarce (localStorage)        │
@@ -23,6 +23,9 @@ GitHub Actions (co 15 min, dni robocze)              GitHub Pages (PWA, telefon 
 │               wartość czy nastroje?        │
 │  briefing.py  odprawy 08:00 13:00 15:15    │
 │               16:00 22:15 (czas PL)        │
+│  radar/       RADAR wypowiedzi (pkt 16) –  │──▶ data/radar.json
+│               osoby, deklaracje, reakcja,  │
+│               powiązania, wydarzenia       │
 │  Claude API (claude-opus-5-5) – analiza    │
 └────────────────────────────────────────────┘
 Stan między uruchomieniami (co już widziano, historia alertów i odpraw): cache GitHub Actions.
@@ -47,11 +50,9 @@ Dlaczego tak: nie wymaga serwera ani płatnego hostingu, klucze API zostają w s
 ### Następne etapy (jeszcze niezrobione)
 1. **Portfel i zarządzanie kapitałem** (pkt 8): pozycje, transze, koncentracja, scenariusze spadku o 5–50%.
 2. **Dziennik decyzji** (pkt 13) i **asystent Charlie** (pkt 11).
-3. **Pełny RADAR** (pkt 16): transkrypcje konferencji, rejestr obietnic zarządu i ich realizacji,
-   reakcja kursu po 5 min / 15 min / 1 h / 1 dzień.
-4. **Podaż i popyt** (pkt 4): automatyczne wyciąganie warunków lock-upu z prospektu 424B4,
+3. **Podaż i popyt** (pkt 4): automatyczne wyciąganie warunków lock-upu z prospektu 424B4,
    ogłoszenia operatorów indeksów.
-5. **Dane w czasie rzeczywistym i powiadomienia push** w samej aplikacji.
+4. **Dane w czasie rzeczywistym i powiadomienia push** w samej aplikacji.
 
 ### Ograniczenia, o których trzeba wiedzieć
 - **Notowania z Yahoo Finance są opóźnione** (zwykle ~15 min) i pochodzą z nieoficjalnego interfejsu.
@@ -61,6 +62,25 @@ Dlaczego tak: nie wymaga serwera ani płatnego hostingu, klucze API zostają w s
 - Repozytorium i strona na GitHub Pages są **publiczne**. Dane rynkowe i odprawy może zobaczyć każdy,
   kto zna adres. Ustawienia kalkulatora i wyceny zostają tylko na Twoim urządzeniu.
 
+## RADAR wypowiedzi (punkt 16)
+
+Moduł `market_reporter/radar/`, zakładka **Radar** w aplikacji. Sprawdza nie tylko, co ludzie mówią,
+ale też, czy ich działania i wyniki to potwierdzają.
+
+| Wymaganie | Jak działa |
+|---|---|
+| Kogo monitorujemy | Lista startowa (`radar/people.json`: Amodei, Huang, Altman, Pichai, Jassy, Nadella, Musk, Zuckerberg, Su) + **automatycznie** członkowie zarządów i rad nadzorczych oraz duzi akcjonariusze ze zgłoszeń SEC Form 4 + funkcje bez stałych nazwisk (prezes Fed, członkowie FOMC, Biały Dom, regulatorzy, analitycy banków) |
+| Źródła | Oficjalne RSS (Fed: przemówienia, zeznania, komunikaty; blogi i newsroomy spółek), SEC 8-K z komunikatami wynikowymi (EX-99), Google News, YouTube Data API (opcjonalnie, klucz `YOUTUBE_API_KEY`). Pełna treść pobierana tylko z domen oficjalnych |
+| **Niedostępne** (pokazywane w zakładce Źródła) | **X/Twitter** – płatne API; **LinkedIn** – brak publicznego API, scraping łamałby regulamin; **transkrypcje konferencji wynikowych** – licencjonowane (np. FMP, S&P), zamiast nich komunikaty z 8-K; **pełna treść podcastów i TV** – bez legalnego dostępu do transkrypcji, monitorujemy tylko tytuły i opisy |
+| Analiza (13 punktów) | Claude: kto, stanowisko, kiedy i gdzie, co powiedział, cytaty z tłumaczeniem, kontekst, co nowego, zmiana deklaracji, dane czy obietnice, wpływ na cenę i na wartość, argumenty przeciwne, co potwierdzić. Warstwy: **fakty / deklaracje zarządu / opinie / interpretacja AI** |
+| Bez wymyślonych cytatów | Każdy cytat jest sprawdzany w kodzie: musi występować dosłownie w tekście źródła, inaczej jest odrzucany. Wypowiedzi znane tylko z nagłówka są oznaczone „tylko nagłówek” |
+| Wiarygodność zarządu | Konkretne obietnice (przychody, marże, produkty, terminy) trafiają do rejestru i są rozliczane z danymi z raportów SEC (XBRL). Sygnały: powtarzające się niespełnione obietnice, zmiany narracji, **sprzedaż akcji poza planem 10b5-1 do 30 dni po optymistycznej wypowiedzi** |
+| Reakcja rynku | Cena przed publikacją i po 5 min, 15 min, 1 h, 1 dniu, 1 tygodniu – dla spółki, ETF-u sektorowego i SPY, z nadwyżką względem rynku; spread w chwili wykrycia. Zawsze z zastrzeżeniem, że to korelacja, nie przyczynowość |
+| Wycena | Propozycja: poprzednia wycena, nowa, zmienione założenia, przyczyna, niepewność, cena, margines bezpieczeństwa. **Nigdy nie stosowana automatycznie**; kod blokuje zmianę, gdy wypowiedź zmienia tylko nastroje albo nie zawiera nowych danych. W module Wycena możesz ją zastosować jednym przyciskiem |
+| Powiązania | Mapa klientów, dostawców, konkurentów i partnerów z 10-K / prospektu – tylko relacje potwierdzone dosłownym cytatem z dokumentu; plus najwięksi instytucjonalni akcjonariusze |
+| Alerty | Tylko istotne (pewność ≥ `RADAR_MIN_CONFIDENCE`, domyślnie 55%), odpowiadają na 3 pytania; ta sama historia z wielu źródeł = jeden alert z listą źródeł |
+| Kalendarz | Wyniki, FOMC, zapowiedziane wywiady/konferencje wyłowione z wiadomości, Twoje wydarzenia z `market_reporter/events.json`. Przypomnienie ok. 1 h przed (Telegram/e-mail) i plik .ics do kalendarza telefonu; 2–48 h po wydarzeniu automatyczna analiza |
+
 ## Koszty i alternatywy
 
 | Element | Koszt | Uwagi |
@@ -69,6 +89,10 @@ Dlaczego tak: nie wymaga serwera ani płatnego hostingu, klucze API zostają w s
 | RSS, SEC EDGAR, FRED, BLS, Fed | 0 zł | oficjalne / publiczne |
 | Yahoo Finance (yfinance) | 0 zł | dane opóźnione, bez gwarancji |
 | Claude API (odprawy + skaner) | szacunkowo 1–3 USD/dzień | zależnie od liczby nowych newsów; bez klucza aplikacja działa bez analizy AI |
+| Claude API (RADAR) | dodatkowo szacunkowo 2–6 USD/dzień przy limicie 60 analiz | limity `RADAR_MAX_PER_DAY` (60) i `RADAR_MAX_PER_RUN` (8); zmniejsz, by obniżyć koszt |
+| YouTube Data API | 0 zł (limit 10 000 jednostek/dzień) | opcjonalne; zapytanie co 2 h |
+| Transkrypcje konferencji (opcja) | np. FMP od ok. 20–30 USD/mies. | dziś zastąpione komunikatami 8-K |
+| X API (opcja) | plany płatne, od ok. 200 USD/mies. | dziś wypowiedzi z X tylko pośrednio, przez agencje |
 | Dane czasu rzeczywistego (opcja) | Finnhub, Polygon/Massive, FMP, Alpha Vantage: od darmowych planów z limitami do kilkudziesięciu USD/mies. | do podpięcia w kolejnym etapie |
 
 ## Uruchomienie
@@ -80,7 +104,9 @@ Dlaczego tak: nie wymaga serwera ani płatnego hostingu, klucze API zostają w s
    - `SEC_USER_AGENT` – SEC wymaga nazwy i e-maila, np. `RationalInvestor twoj@email.pl`;
    - Telegram: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` (najlepszy do alertów);
    - albo e-mail: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `REPORT_EMAIL_TO`.
-4. Opcjonalnie: **Variables** → `ALERT_MIN_CONFIDENCE` (domyślnie 60).
+4. Opcjonalnie: sekret `YOUTUBE_API_KEY`; **Variables** → `ALERT_MIN_CONFIDENCE` (domyślnie 60),
+   `RADAR_MIN_CONFIDENCE` (55), `RADAR_MAX_PER_DAY` (60), `RADAR_MAX_PER_RUN` (8).
+   Własne wydarzenia (wywiady, konferencje) dopisz do `market_reporter/events.json`.
 5. **Actions → Rational Investor → Run workflow** (możesz wymusić odprawę). Aplikacja będzie pod adresem
    `https://<użytkownik>.github.io/hello-world-printer-app/`.
 

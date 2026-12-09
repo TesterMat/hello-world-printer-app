@@ -12,6 +12,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from . import (briefing, calendar_events, config, fundamentals, market, news, scanner, sec)
+from .radar import run as radar
 
 log = logging.getLogger(__name__)
 REFRESH = {"rates": timedelta(hours=1), "companies": timedelta(hours=1), "calendar": timedelta(hours=6)}
@@ -96,6 +97,8 @@ def briefing_payload(now, quotes, state, news_by_section) -> dict:
         "newsy": {s: [{"tytul": i.title, "zrodlo": i.source, "czas": i.published} for i in items[:10]]
                   for s, items in news_by_section.items()},
         "ostatnie_alerty": [a["text"][:500] for a in state.get("alerts", [])[:5]],
+        "radar_wypowiedzi": [{k: s["analiza"][k] for k in ("kto", "nowa_informacja", "wartosc_czy_nastroje")}
+                             for s in state.get("radar", {}).get("statements", [])[:8] if s["analiza"]["istotna"]],
     }
 
 
@@ -136,7 +139,7 @@ def run(now: datetime, state: dict, deliver, data_path: Path, force_slot: str | 
             state["alerts"] = ([{"time": now.isoformat(), "text": alert,
                                  "signal": state["scan"].get("last_signal")}] + state.get("alerts", []))[:MAX_ALERTS]
 
-    # 2. odprawa
+    # 2. odprawa (radar dostarcza do niej ostatnie istotne wypowiedzi)
     slot = due_slot(now, state.get("sent_slots", []))
     if force_slot:
         slot = (f"{now.date()}-{force_slot}-manual", force_slot,
@@ -153,6 +156,15 @@ def run(now: datetime, state: dict, deliver, data_path: Path, force_slot: str | 
                                 "content": content, "text": text}] + state.get("briefings", []))[:MAX_BRIEFINGS]
         state["sent_slots"] = (state.get("sent_slots", []) + [sid])[-30:]
 
-    # 3. eksport dla aplikacji
+    # 3. RADAR wypowiedzi (błąd radaru nie może zatrzymać reszty)
+    try:
+        rs = radar.run(now, state.setdefault("radar", {}), deliver, state.get("companies", []), state.get("calendar", []),
+                       quotes, [i.title for items in news_by_section.values() for i in items])
+        radar.export(rs, data_path.with_name("radar.json"), now)
+    except Exception as exc:
+        log.exception("RADAR: %s", exc)
+        state.setdefault("source_status", {})["RADAR"] = f"Błąd: {str(exc)[:100]}"
+
+    # 4. eksport dla aplikacji
     export(data_path, now, quotes, news_by_section, state)
     return state

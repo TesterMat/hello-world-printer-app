@@ -1,0 +1,22 @@
+{
+  "_opis": "LISTA STARTOWA osób spoza spółek obserwowanych (konkurencja, partnerzy, decydenci). Stanowiska NIE są tu weryfikowane automatycznie - pole 'zweryfikowano' mówi, kiedy ostatnio sprawdzono je ręcznie. Członkowie zarządów i rad nadzorczych spółek z watchlist.json są pobierani AUTOMATYCZNIE z formularzy SEC (Form 4), z aktualnym stanowiskiem. Role bez nazwiska (np. prezes Fed) wyszukiwane są po funkcji, bo osoby się zmieniają.",
+  "people": [
+    {"name": "Dario Amodei", "aliases": ["Amodei"], "role": "CEO, współzałożyciel", "org": "Anthropic", "type": "zarząd", "companies": ["ANT"], "zweryfikowano": null},
+    {"name": "Daniela Amodei", "aliases": [], "role": "Prezes (President), współzałożycielka", "org": "Anthropic", "type": "zarząd", "companies": ["ANT"], "zweryfikowano": null},
+    {"name": "Sam Altman", "aliases": ["Altman"], "role": "CEO", "org": "OpenAI", "type": "konkurencja", "companies": ["ANT", "MSFT"], "zweryfikowano": null},
+    {"name": "Jensen Huang", "aliases": [], "role": "CEO", "org": "Nvidia", "type": "dostawca", "companies": ["NVDA", "ANT"], "zweryfikowano": null},
+    {"name": "Sundar Pichai", "aliases": ["Pichai"], "role": "CEO", "org": "Alphabet", "type": "inwestor/partner/konkurencja", "companies": ["GOOGL", "ANT"], "zweryfikowano": null},
+    {"name": "Andy Jassy", "aliases": ["Jassy"], "role": "CEO", "org": "Amazon", "type": "inwestor/partner", "companies": ["AMZN", "ANT"], "zweryfikowano": null},
+    {"name": "Satya Nadella", "aliases": ["Nadella"], "role": "CEO", "org": "Microsoft", "type": "partner/konkurencja", "companies": ["MSFT", "ANT"], "zweryfikowano": null},
+    {"name": "Elon Musk", "aliases": [], "role": "CEO", "org": "xAI / Tesla", "type": "konkurencja", "companies": ["ANT"], "zweryfikowano": null},
+    {"name": "Mark Zuckerberg", "aliases": ["Zuckerberg"], "role": "CEO", "org": "Meta", "type": "konkurencja", "companies": ["ANT"], "zweryfikowano": null},
+    {"name": "Lisa Su", "aliases": [], "role": "CEO", "org": "AMD", "type": "dostawca/konkurencja", "companies": ["NVDA"], "zweryfikowano": null}
+  ],
+  "roles": [
+    {"role": "Prezes Rezerwy Federalnej", "query": "\"Fed Chair\" OR \"Federal Reserve Chair\" said", "type": "bank centralny", "companies": ["*"]},
+    {"role": "Członkowie Fed (FOMC)", "query": "\"Fed governor\" OR \"Fed's\" president said rates", "type": "bank centralny", "companies": ["*"]},
+    {"role": "Prezydent USA / Biały Dom", "query": "White House AI OR tariffs OR chips export said", "type": "polityk", "companies": ["*"]},
+    {"role": "Regulatorzy (SEC, FTC, Departament Handlu)", "query": "SEC OR FTC OR \"Commerce Department\" AI regulation", "type": "regulator", "companies": ["*"]},
+    {"role": "Analitycy dużych banków", "query": "analyst upgrade OR downgrade OR \"price target\" Anthropic OR Nvidia OR Amazon OR Alphabet OR Microsoft", "type": "analityk", "companies": ["*"]}
+  ]
+}

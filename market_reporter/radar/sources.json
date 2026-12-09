@@ -1,0 +1,22 @@
+{
+  "_opis": "Źródła RADARU. Status każdego źródła jest sprawdzany przy każdym uruchomieniu i pokazywany w aplikacji. 'official': true = treść ze strony źródłowej (można cytować); false = tylko nagłówek/streszczenie (bez cytatów).",
+  "rss": [
+    {"name": "Fed - przemówienia", "url": "https://www.federalreserve.gov/feeds/speeches.xml", "official": true, "fetch_page": true, "type": "bank centralny", "companies": ["*"]},
+    {"name": "Fed - zeznania przed Kongresem", "url": "https://www.federalreserve.gov/feeds/testimony.xml", "official": true, "fetch_page": true, "type": "bank centralny", "companies": ["*"]},
+    {"name": "Fed - komunikaty", "url": "https://www.federalreserve.gov/feeds/press_all.xml", "official": true, "fetch_page": true, "type": "bank centralny", "companies": ["*"]},
+    {"name": "Nvidia - newsroom", "url": "https://nvidianews.nvidia.com/releases.xml", "official": true, "fetch_page": true, "type": "komunikat spółki", "companies": ["NVDA"]},
+    {"name": "Google - blog", "url": "https://blog.google/rss/", "official": true, "fetch_page": false, "type": "blog spółki", "companies": ["GOOGL"]},
+    {"name": "Microsoft - blog", "url": "https://blogs.microsoft.com/feed/", "official": true, "fetch_page": false, "type": "blog spółki", "companies": ["MSFT"]},
+    {"name": "Amazon - newsroom", "url": "https://www.aboutamazon.com/news/rss", "official": true, "fetch_page": false, "type": "komunikat spółki", "companies": ["AMZN"]},
+    {"name": "Anthropic - news", "url": "https://www.anthropic.com/news/rss.xml", "official": true, "fetch_page": false, "type": "blog spółki", "companies": ["ANT"]}
+  ],
+  "official_domains": ["sec.gov", "federalreserve.gov", "nvidianews.nvidia.com", "blog.google", "blogs.microsoft.com",
+                       "aboutamazon.com", "anthropic.com", "investor.nvidia.com", "abc.xyz", "microsoft.com"],
+  "youtube_queries": ["{name} CEO interview", "{name} earnings call", "{name} keynote"],
+  "unavailable": [
+    {"name": "X (Twitter)", "reason": "Wymaga płatnego dostępu do API X. Wypowiedzi z X trafiają do radaru pośrednio - gdy opisze je agencja prasowa."},
+    {"name": "LinkedIn", "reason": "Brak publicznego API do monitorowania wpisów; automatyczne pobieranie byłoby niezgodne z regulaminem."},
+    {"name": "Transkrypcje konferencji wynikowych", "reason": "Licencjonowane (płatne, np. Financial Modeling Prep, S&P). Zamiast nich: oficjalne komunikaty wynikowe z SEC 8-K (EX-99.1), z cytatami zarządu."},
+    {"name": "Podcasty i wywiady TV (pełna treść)", "reason": "Brak legalnego dostępu do pełnych transkrypcji. Monitorujemy tytuły i opisy (YouTube, RSS) - bez cytatów."}
+  ]
+}

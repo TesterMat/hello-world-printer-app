@@ -1,0 +1,4 @@
+{
+  "_opis": "Twoje wydarzenia (wywiady, prezentacje produktów, konferencje). Przykład: {\"title\": \"Prezentacja produktu Anthropic\", \"date\": \"2027-01-20T18:00:00+01:00\", \"companies\": [\"ANT\"], \"remind_minutes\": 60, \"analyze_after\": true}. Przypomnienie przyjdzie na Telegram/e-mail, a ok. 2 h po wydarzeniu - automatyczna analiza.",
+  "events": []
+}
