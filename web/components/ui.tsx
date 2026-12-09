@@ -52,21 +52,21 @@ export function Details({ summary, children }: { summary: string; children: Reac
 }
 
 const TABS = [
-  ["/", "Dzisiaj", "☀️"], ["/kalendarz/", "Kalendarz", "📅"], ["/spolki/", "Spółki", "🏢"],
-  ["/wycena/", "Wycena", "⚖️"], ["/radar/", "Radar", "📡"], ["/kalkulator/", "Kalkulator", "🧮"],
-  ["/alerty/", "Alerty", "⚡"],
+  ["/", "Dzisiaj", "☀️"], ["/radar/", "Radar", "📡"], ["/kalendarz/", "Kalendarz", "📅"], ["/spolki/", "Spółki", "🏢"],
+  ["/wycena/", "Wycena", "⚖️"], ["/decyzja/", "Decyzja", "🛡️"], ["/portfel/", "Portfel", "💼"],
+  ["/kalkulator/", "Kalkulator", "🧮"], ["/alerty/", "Alerty", "⚡"],
 ] as const;
 
 export function Nav() {
   const path = usePathname();
   return (
     <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-neutral-800 bg-neutral-950/95 backdrop-blur md:static md:border-0 md:bg-transparent">
-      <ul className="mx-auto grid max-w-3xl grid-cols-7 pb-[env(safe-area-inset-bottom)] md:flex md:gap-2">
+      <ul className="mx-auto flex max-w-4xl overflow-x-auto pb-[env(safe-area-inset-bottom)] md:flex-wrap md:gap-2">
         {TABS.map(([href, label, icon]) => {
           const active = href === "/" ? path === "/" : path?.startsWith(href.slice(0, -1));
           return (
-            <li key={href}>
-              <Link href={href}
+            <li key={href} className="min-w-[3.7rem] flex-1 md:min-w-0 md:flex-none">
+              <Link href={href} ref={active ? (el) => { el?.scrollIntoView({ block: "nearest", inline: "center" }); } : undefined}
                 className={`flex flex-col items-center px-0 py-2 text-[10px] md:flex-row md:gap-1 md:rounded-full md:px-3 md:text-sm ${active ? "text-sky-400 md:bg-neutral-800" : "text-neutral-400"}`}>
                 <span className="text-lg md:text-sm" aria-hidden>{icon}</span>{label}
               </Link>

@@ -1,8 +1,11 @@
 "use client";
+import { Pills } from "@/components/fields";
+import { CompetenceCalc, RecoveryCalc, SupplyDemandCalc, TrancheCalc } from "@/components/tools";
 import { Card, Page, Src } from "@/components/ui";
 import { num, useData, useStored } from "@/lib/data";
 
 type Cfg = { price: number; amountPln: number; usdpln: number; commission: number; fxSpread: number; tax: number; account: "PLN" | "USD" };
+const TOOLS = ["Transakcja", "Transze", "Podaż i popyt", "Ponad rynek", "Odrobienie straty"] as const;
 const DEF: Cfg = { price: 0, amountPln: 10000, usdpln: 0, commission: 0, fxSpread: 0.5, tax: 19, account: "PLN" };
 
 function calc(c: Cfg, account: "PLN" | "USD") {
@@ -26,6 +29,7 @@ function F({ label, v, on, step = "any" }: { label: string; v: number; on: (x: n
 export default function Calculator() {
   const { data } = useData();
   const [c, setC] = useStored<Cfg>("kalkulator", DEF);
+  const [tool, setTool] = useStored<(typeof TOOLS)[number]>("kalkulator-tab", "Transakcja");
   const usdpln = c.usdpln || data?.quotes["USDPLN=X"]?.price || 0;
   const cfg = { ...c, usdpln };
   const ok = cfg.price > 0 && cfg.amountPln > 0 && usdpln > 0;
@@ -33,8 +37,13 @@ export default function Calculator() {
   const alt = ok ? calc(cfg, cfg.account === "PLN" ? "USD" : "PLN") : null;
   const set = (k: keyof Cfg) => (v: number) => setC({ ...c, [k]: v });
   return (
-    <Page title="Kalkulator transakcji">
-      <Card>
+    <Page title="Kalkulatory">
+      <Pills items={TOOLS} value={tool} on={setTool} />
+      {tool === "Transze" && <TrancheCalc usdpln={usdpln} />}
+      {tool === "Podaż i popyt" && <SupplyDemandCalc />}
+      {tool === "Ponad rynek" && <CompetenceCalc />}
+      {tool === "Odrobienie straty" && <RecoveryCalc />}
+      {tool === "Transakcja" && <Card>
         <div className="grid grid-cols-2 gap-3">
           <F label="Cena zakupu (USD)" v={c.price} on={set("price")} />
           <F label="Kwota inwestycji (PLN)" v={c.amountPln} on={set("amountPln")} />
@@ -48,8 +57,8 @@ export default function Calculator() {
           <F label="Spread przewalutowania (%)" v={c.fxSpread} on={set("fxSpread")} />
         </div>
         <Src>Warunki brokera (np. XTB) wpisz według aktualnej tabeli opłat – nie zakładamy stawek. Kurs USD/PLN: {num(usdpln, 4)}.</Src>
-      </Card>
-      {r && alt && (
+      </Card>}
+      {tool === "Transakcja" && r && alt && (
         <>
           <Card title="Wynik">
             <p className="text-sm">Kupisz ok. <b>{num(r.shares, 4)}</b> akcji. Próg rentowności po kosztach: <b className="text-lg">{num(r.breakeven)} USD</b> ({num((r.breakeven / cfg.price - 1) * 100)}% powyżej ceny zakupu).</p>

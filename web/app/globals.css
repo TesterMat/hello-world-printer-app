@@ -9,7 +9,7 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-input, select {
+input:not([type="checkbox"]):not([type="range"]), select {
   background: #171717;
   border: 1px solid #333;
   border-radius: 0.5rem;
@@ -17,3 +17,5 @@ input, select {
   width: 100%;
   font-variant-numeric: tabular-nums;
 }
+
+input[type="checkbox"] { width: 1.1rem; height: 1.1rem; flex: none; accent-color: #0ea5e9; }

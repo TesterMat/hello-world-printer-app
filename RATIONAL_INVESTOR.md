@@ -12,8 +12,8 @@ GitHub Actions (co 15 min, dni robocze)              GitHub Pages (PWA, telefon 
 │ market_reporter (Python)                   │       │ web/ (Next.js + TypeScript +        │
 │  news.py      Google News RSS, MarketWatch,│       │       Tailwind, statyczny eksport)  │
 │               CNBC, Fed                    │       │  Dzisiaj · Kalendarz · Spółki ·     │
-│  market.py    Yahoo Finance (opóźnione),   │ JSON  │  Wycena · Radar · Kalkulator ·      │
-│               FRED (stopy, CPI, PPI, ...)  │──────▶│  Alerty                             │
+│  market.py    Yahoo Finance (opóźnione),   │ JSON  │  Wycena · Radar · Decyzja · Portfel │
+│               FRED (stopy, CPI, PPI, ...)  │──────▶│  · Kalkulator · Alerty              │
 │  sec.py       SEC EDGAR: CIK, nazwa prawna,│ data/ │  Portfel/ustawienia: tylko w        │
 │               giełda, 8-K, 10-Q, Form 4... │latest │  przeglądarce (localStorage)        │
 │  fundamentals reverse DCF, marże, FCF      │ .json └─────────────────────────────────────┘
@@ -47,12 +47,52 @@ Dlaczego tak: nie wymaga serwera ani płatnego hostingu, klucze API zostają w s
 | 7 | Codzienna odprawa AI | ✅ 08:00, 13:00, 15:15, 16:00, 22:15 (dni sesyjne NYSE), zaczyna się od „Co muszę dzisiaj wiedzieć?” |
 | 8 | Alerty cenowe i informacyjne | ✅ progi cenowe z `watchlist.json`, gwałtowne ruchy (indeksy, VIX, USD/PLN, spółki), istotne newsy |
 
-### Następne etapy (jeszcze niezrobione)
-1. **Portfel i zarządzanie kapitałem** (pkt 8): pozycje, transze, koncentracja, scenariusze spadku o 5–50%.
-2. **Dziennik decyzji** (pkt 13) i **asystent Charlie** (pkt 11).
-3. **Podaż i popyt** (pkt 4): automatyczne wyciąganie warunków lock-upu z prospektu 424B4,
-   ogłoszenia operatorów indeksów.
-4. **Dane w czasie rzeczywistym i powiadomienia push** w samej aplikacji.
+### Stan względem specyfikacji „Global Intelligence 24/7” (42 rozdziały)
+
+Pełna specyfikacja: [docs/Rational_Investor_MASTER.html](docs/Rational_Investor_MASTER.html).
+✅ działa · 🟡 częściowo · ⬜ jeszcze nie.
+
+| Rozdział | Stan | Uwagi |
+|---|---|---|
+| 5 Konstytucja, 35 Weryfikacja informacji | ✅ | „Brak zweryfikowanych danych” zamiast zmyśleń; weryfikacja cytatów w kodzie; tożsamość spółki z SEC (CIK, giełda) |
+| 6 Dashboard | ✅ | karta „Wartość czy emocje?”, odprawa, rynek, wydarzenia, alerty, stan źródeł |
+| 7 Globalny monitoring | 🟡 | USA + indeksy, VIX, waluty, surowce; **co 15 min w dni robocze 7–24 czasu PL, nie 24/7** (patrz niżej) |
+| 8 Kalendarz | 🟡 | FOMC, CPI, PPI, rynek pracy, PKB, wyniki, zapowiedzi, własne wydarzenia; brak konsensusu, EBC/NBP, wygasania opcji |
+| 9 Radar wypowiedzi | ✅ | bez X, LinkedIn i transkrypcji (płatne / brak legalnego dostępu) |
+| 10–11 Fundamenty i wycena | 🟡 | DCF 3 scenariusze, reverse DCF, wrażliwość; brak porównania konkurentów i ROIC |
+| 12–13 Kompetencje, wzrost ponad rynek | 🟡 | rejestr wiarygodności zarządu + kalkulator „Ponad rynek”; brak automatycznych benchmarków branżowych |
+| 14 Radar monetarny | 🟡 | USA z FRED (stopy, M2, bilans Fed, CPI, PPI, PKB); brak EBC, NBP, Chin, Japonii |
+| 15 Psychologia, 16 Prognozy reakcji | ⬜ | wymaga danych o opcjach i nastrojach oraz kalibracji na historii; bez tego nie podajemy wskaźnika |
+| 17–19 Podaż i popyt, lock-upy, indeksy | 🟡 | kalkulator na liczbach wpisanych z prospektu; dokumenty 424B4 i Form 4 z SEC; brak automatycznego odczytu warunków lock-upu |
+| 20 Wykrywanie spekulacji | 🟡 | odchylenie ceny od wartości + werdykt wartość / emocje |
+| 21 Anti-Stupidity Engine, 26 Dziennik | ✅ | zakładka Decyzja: 12 kryteriów, ostrzeżenia (FOMO, brak marginesu, brak warunków unieważnienia), dziennik także decyzji „nie robię nic” |
+| 22 Portfel | 🟡 | gotówka, pozycje, koncentracja, ekspozycja walutowa, scenariusze spadku, limity; brak korelacji i importu transakcji |
+| 23–24 Kalkulator XTB, transze | ✅ | stawki wpisujesz z aktualnej tabeli opłat – nie zakładamy cennika |
+| 25 Powiadomienia | 🟡 | Telegram / e-mail z deduplikacją; brak push w aplikacji i ciszy nocnej |
+| 27–28 Charlie AI, zespół analityków | ⬜ | rozmowa na żywo wymaga stałego serwera (klucz API nie może trafić do przeglądarki) |
+| 29 UX/UI | ✅ | PWA, ciemny motyw, telefon i komputer |
+| 30, 32, 34 Architektura, baza, automatyzacja | 🟡 | dziś: GitHub Actions + pliki JSON; docelowo FastAPI + PostgreSQL + kolejki (wariant rozszerzony niżej) |
+| 36 Bezpieczeństwo | 🟡 | sekrety tylko w GitHub Secrets, brak dostępu do brokera; brak logowania – strona jest publiczna, a portfel i dziennik zostają w przeglądarce |
+| 37–38 Testy, pomiar skuteczności | 🟡 | testy jednostkowe wzorów i potoku; brak backtestów i archiwum prognoz |
+
+### Monitoring 24/7 – stan faktyczny
+
+Aplikacja **nie działa 24/7**. Agent uruchamia się co 15 minut w dni robocze (ok. 7:00–24:00 czasu polskiego)
+w GitHub Actions, które potrafią się spóźnić o kilkanaście minut. W nocy i w weekendy nic nie jest monitorowane.
+
+| Wariant | Co daje | Czego wymaga |
+|---|---|---|
+| Ekonomiczny (obecny) | skan co 15 min w dni robocze, 0 zł za hosting | nic poza kluczem Claude API |
+| Rozszerzony | skan co kilka minut całą dobę i w weekendy, asystent Charlie, powiadomienia push, logowanie | mały stały serwer (VPS lub Fly.io / Railway), PostgreSQL (np. Supabase), kolejka zadań |
+| Profesjonalny | notowania w czasie rzeczywistym, transkrypcje konferencji, X | płatne licencje danych (Polygon/Massive, FMP, X API) |
+
+Ceny hostingu i API trzeba sprawdzić w dniu wdrożenia – nie podajemy ich z pamięci.
+
+### Następne etapy
+1. Przeniesienie agenta na stały serwer (wariant rozszerzony) – warunek dla 24/7, Charliego i push.
+2. Asystent Charlie i zespół analityków AI.
+3. Radar monetarny poza USA (EBC, NBP) i konsensus w kalendarzu.
+4. Archiwum prognoz i backtesting – dopiero potem wskaźnik nastrojów i scenariusze reakcji rynku.
 
 ### Ograniczenia, o których trzeba wiedzieć
 - **Notowania z Yahoo Finance są opóźnione** (zwykle ~15 min) i pochodzą z nieoficjalnego interfejsu.
