@@ -1,0 +1,93 @@
+"""Uruchomienie: python -m market_reporter [--mode auto|premarket|intraday|close] [--dry-run]
+
+Tryb auto wybiera raport wg czasu w Nowym Jorku (dni robocze):
+  8:00-8:59  -> premarket (przed otwarciem 9:30)
+  9:00-15:59 -> intraday  (co godzinę w trakcie sesji)
+  16:00-16:59 -> close    (po zamknięciu)
+  inaczej    -> pomiń
+"""
+from __future__ import annotations
+
+import argparse
+import logging
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+from . import analysis, config, market, news, notify, report
+
+log = logging.getLogger("market_reporter")
+
+
+def auto_mode(now: datetime) -> str | None:
+    ny = now.astimezone(config.NY_TZ)
+    if ny.weekday() >= 5:
+        return None
+    if ny.hour == 8:
+        return "premarket"
+    if 9 <= ny.hour <= 15:
+        return "intraday"
+    if ny.hour == 16:
+        return "close"
+    return None
+
+
+def main(argv=None) -> int:
+    p = argparse.ArgumentParser(description="Raporty: Anthropic + rynek USA + stopy")
+    p.add_argument("--mode", default="auto", choices=["auto", "premarket", "intraday", "close"])
+    p.add_argument("--dry-run", action="store_true", help="nie wysyłaj, tylko wypisz/zapisz")
+    p.add_argument("--state", default="state/last_snapshot.json")
+    p.add_argument("--out-dir", default="reports")
+    args = p.parse_args(argv)
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+
+    now = datetime.now(timezone.utc)
+    mode = auto_mode(now) if args.mode == "auto" else args.mode
+    if not mode:
+        log.info("Poza godzinami raportów (%s NY) - koniec.", now.astimezone(config.NY_TZ).strftime("%a %H:%M"))
+        return 0
+
+    state_path = Path(args.state)
+    prev = report.load_state(state_path)
+    log.info("Tryb: %s. Pobieram dane...", mode)
+    news_items = news.fetch_all(now)
+    quotes = market.fetch_quotes()
+    rates = market.fetch_rates()
+    today = now.astimezone(config.NY_TZ).date().isoformat()
+    changes = report.compute_changes(mode, quotes, news_items, prev, today)
+    if mode == "close" and prev.get("day") == today:
+        # na zamknięcie pokaż ruch od pierwszego raportu dnia
+        start = prev.get("day_start_quotes", {})
+        changes["moves_since_last"] = {t: (q["price"] / start[t] - 1) * 100
+                                       for t, q in quotes.items() if start.get(t)}
+
+    ai_text = analysis.analyze(mode, quotes, rates, changes)
+    text = report.render_text(mode, now, quotes, rates, changes, ai_text)
+    html_body = report.render_html(mode, now, quotes, rates, changes, ai_text)
+
+    out_dir = Path(args.out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    stamp = now.astimezone(config.NY_TZ).strftime("%Y%m%d-%H%M")
+    (out_dir / f"{stamp}-{mode}.html").write_text(html_body)
+    (out_dir / f"{stamp}-{mode}.txt").write_text(text)
+
+    if args.dry_run:
+        print(text)
+    else:
+        subject = f"{report.MODE_TITLES[mode]} - {now.astimezone(config.NY_TZ):%d.%m %H:%M} NY"
+        sent = False
+        for fn, a in ((notify.send_email, (subject, text, html_body)), (notify.send_telegram, (text,))):
+            try:
+                sent |= fn(*a)
+            except Exception as exc:
+                log.error("Wysyłka %s nieudana: %s", fn.__name__, exc)
+        if not sent:
+            log.warning("Nic nie wysłano (brak konfiguracji SMTP/Telegram). Raport zapisany w %s", out_dir)
+            print(text)
+
+    report.save_state(state_path, report.build_snapshot(now, mode, quotes, rates, news_items, prev))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
