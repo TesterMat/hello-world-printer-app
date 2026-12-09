@@ -74,4 +74,4 @@ export function downloadIcs(e: { title: string; date: string; note?: string; url
 
 /** Margines bezpieczeństwa = (wartość − cena) / wartość; ujemny oznacza cenę powyżej wyceny. */
 export const mos = (m: number | null | undefined) =>
-  m == null ? "—" : m >= 0 ? `${(m * 100).toFixed(0)}%` : `brak – cena ${((1 / (1 - m) - 1) * 100).toFixed(0)}% powyżej wyceny`;
+  m == null ? "—" : m >= 0 ? `${(m * 100).toFixed(0)}%` : `brak – cena ${(-m * 100).toFixed(0)}% powyżej wyceny`;
