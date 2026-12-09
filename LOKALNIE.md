@@ -28,6 +28,19 @@ ile godzin nie monitorował.
 Po starcie dostaniesz na Telegram wiadomość „agent wystartował”. Okno z programem musi zostać otwarte.
 Zatrzymanie: `Ctrl+C`.
 
+## Pytania i screenshoty do Charliego (z telefonu)
+
+Gdy agent działa, możesz pisać do swojego bota na Telegramie:
+
+- **pytanie**, np. „Dlaczego NVDA dziś spada?”;
+- **screenshot** z XTB lub TradingView (jako zdjęcie), z podpisem albo bez;
+- `/krotko <pytanie>` – sam wniosek; `/pelny <pytanie>` – pełny raport; `/status` – czy agent działa.
+
+Charlie odpowiada tylko Tobie (sprawdza `TELEGRAM_CHAT_ID`) i tylko na podstawie danych zebranych przez agenta –
+**nie przegląda internetu na żywo**, więc o świeżym wydarzeniu spoza obserwowanych źródeł może nie wiedzieć.
+Screenshot jest wysyłany do Claude API; nie wysyłaj zrzutów z numerem rachunku lub danymi logowania.
+Każde pytanie to osobne, płatne wywołanie API.
+
 ## Żeby komputer nie zasypiał
 
 - **Windows:** Ustawienia → System → Zasilanie → „Uśpij po”: *Nigdy* (przy zasilaniu z sieci).

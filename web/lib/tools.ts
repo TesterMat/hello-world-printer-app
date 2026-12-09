@@ -49,3 +49,14 @@ export function portfolioValue(p: Portfolio, price: (t: string) => number | null
   return { rows: rows.map((r) => ({ ...r, share: total ? r.value / total : 0 })), cash, invested, total,
     exposure: total ? invested / total : 0, usdShare: total ? usdExposure / total : 0 };
 }
+
+/** Uproszczony wpływ kontraktu na wartość: równe roczne przychody, zysk operacyjny po podatku jako
+ *  przybliżenie przepływów, zdyskontowany i pomniejszony o dodatkowe inwestycje. Kwoty w mld USD, akcje w mln. */
+export function contractValue(c: { value: number; years: number; margin: number; tax: number; discount: number; capex: number; sharesM: number }) {
+  const revenue = c.value / c.years;
+  const operating = revenue * c.margin;
+  const afterTax = operating * (1 - c.tax);
+  const factor = c.discount === 0 ? c.years : (1 - Math.pow(1 + c.discount, -c.years)) / c.discount;
+  const npv = afterTax * factor - c.capex;
+  return { revenue, operating, afterTax, npv, perShare: c.sharesM > 0 ? (npv * 1000) / c.sharesM : NaN };
+}

@@ -38,7 +38,7 @@ def _parse(d: str) -> datetime | None:
 
 def user_events() -> list[dict]:
     try:
-        return json.loads(USER_EVENTS.read_text()).get("events", [])
+        return json.loads(USER_EVENTS.read_text(encoding="utf-8")).get("events", [])
     except (FileNotFoundError, json.JSONDecodeError):
         return []
 

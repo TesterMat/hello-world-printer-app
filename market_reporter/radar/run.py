@@ -12,7 +12,7 @@ from . import analyze, collect, credibility, events, reaction, relations, sec_ex
 
 log = logging.getLogger(__name__)
 HERE = Path(__file__).parent
-PEOPLE = json.loads((HERE / "people.json").read_text())
+PEOPLE = json.loads((HERE / "people.json").read_text(encoding="utf-8"))
 REFRESH = {"insiders": timedelta(hours=6), "facts": timedelta(hours=24), "relations": timedelta(days=30),
            "credibility": timedelta(hours=24)}
 MAX_STATEMENTS, MAX_CLAIMS = 200, 600
@@ -268,4 +268,4 @@ def export(rs: dict, path: Path, now: datetime) -> None:
         "pending_titles": rs.get("pending_titles", []),
     }
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, ensure_ascii=False, default=str))
+    path.write_text(json.dumps(data, ensure_ascii=False, default=str), encoding="utf-8")

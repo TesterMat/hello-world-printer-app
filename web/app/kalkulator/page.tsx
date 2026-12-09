@@ -1,11 +1,11 @@
 "use client";
 import { Pills } from "@/components/fields";
-import { CompetenceCalc, RecoveryCalc, SupplyDemandCalc, TrancheCalc } from "@/components/tools";
+import { CompetenceCalc, ContractCalc, RealGrowthCalc, RecoveryCalc, SupplyDemandCalc, TrancheCalc } from "@/components/tools";
 import { Card, Page, Src } from "@/components/ui";
 import { num, useData, useStored } from "@/lib/data";
 
 type Cfg = { price: number; amountPln: number; usdpln: number; commission: number; fxSpread: number; tax: number; account: "PLN" | "USD" };
-const TOOLS = ["Transakcja", "Transze", "Podaż i popyt", "Ponad rynek", "Odrobienie straty"] as const;
+const TOOLS = ["Transakcja", "Transze", "Kontrakt", "Podaż i popyt", "Ponad rynek", "Wzrost realny", "Odrobienie straty"] as const;
 const DEF: Cfg = { price: 0, amountPln: 10000, usdpln: 0, commission: 0, fxSpread: 0.5, tax: 19, account: "PLN" };
 
 function calc(c: Cfg, account: "PLN" | "USD") {
@@ -41,7 +41,9 @@ export default function Calculator() {
       <Pills items={TOOLS} value={tool} on={setTool} />
       {tool === "Transze" && <TrancheCalc usdpln={usdpln} />}
       {tool === "Podaż i popyt" && <SupplyDemandCalc />}
+      {tool === "Kontrakt" && <ContractCalc />}
       {tool === "Ponad rynek" && <CompetenceCalc />}
+      {tool === "Wzrost realny" && <RealGrowthCalc />}
       {tool === "Odrobienie straty" && <RecoveryCalc />}
       {tool === "Transakcja" && <Card>
         <div className="grid grid-cols-2 gap-3">

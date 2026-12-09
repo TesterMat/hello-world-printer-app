@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import html
 import json
+import os
 from datetime import datetime
 from pathlib import Path
 
@@ -18,14 +19,16 @@ MODE_TITLES = {
 # ---------------------------------------------------------------- stan
 def load_state(path: Path) -> dict:
     try:
-        return json.loads(path.read_text())
+        return json.loads(path.read_text(encoding="utf-8"))
     except (FileNotFoundError, json.JSONDecodeError):
         return {}
 
 
 def save_state(path: Path, snapshot: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(snapshot, ensure_ascii=False, indent=2))
+    tmp = path.with_suffix(path.suffix + ".tmp")  # zapis atomowy: nagłe wyłączenie komputera nie uszkodzi stanu
+    tmp.write_text(json.dumps(snapshot, ensure_ascii=False, indent=2), encoding="utf-8")
+    os.replace(tmp, path)
 
 
 def build_snapshot(now: datetime, mode: str, quotes: dict, rates: dict, news: dict, prev: dict) -> dict:

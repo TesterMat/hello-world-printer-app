@@ -14,8 +14,8 @@ def available() -> bool:
     return bool(os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"))
 
 
-def structured(system: str, content: str, schema: dict, effort: str = "medium") -> dict | None:
-    """Zwraca dict zgodny ze schematem albo None (brak klucza, błąd API, odmowa)."""
+def _call(system: str, content, output_config: dict):
+    """Jedno wywołanie; zwraca tekst odpowiedzi albo None (brak klucza, błąd API, odmowa)."""
     if not available():
         return None
     import anthropic
@@ -26,7 +26,7 @@ def structured(system: str, content: str, schema: dict, effort: str = "medium") 
             model=config.CLAUDE_MODEL,
             max_tokens=16000,
             system=system,
-            output_config={"effort": effort, "format": {"type": "json_schema", "schema": schema}},
+            output_config=output_config,
             betas=["server-side-fallback-2026-07-01"],
             fallbacks="default",
             messages=[{"role": "user", "content": content}],
@@ -43,8 +43,21 @@ def structured(system: str, content: str, schema: dict, effort: str = "medium") 
     if resp.stop_reason != "end_turn":
         log.warning("Claude: stop_reason=%s", resp.stop_reason)
         return None
+    return next((b.text for b in resp.content if b.type == "text"), None)
+
+
+def text(system: str, content, effort: str = "medium") -> str | None:
+    """Odpowiedź tekstowa; content może być tekstem albo listą bloków (np. obraz + tekst)."""
+    return _call(system, content, {"effort": effort})
+
+
+def structured(system: str, content: str, schema: dict, effort: str = "medium") -> dict | None:
+    """Zwraca dict zgodny ze schematem albo None (brak klucza, błąd API, odmowa)."""
+    raw = _call(system, content, {"effort": effort, "format": {"type": "json_schema", "schema": schema}})
+    if raw is None:
+        return None
     try:
-        return json.loads(next(b.text for b in resp.content if b.type == "text"))
-    except (StopIteration, json.JSONDecodeError):
+        return json.loads(raw)
+    except json.JSONDecodeError:
         log.warning("Claude: niepoprawny JSON")
         return None

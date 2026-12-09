@@ -121,13 +121,15 @@ def export(path: Path, now: datetime, quotes: dict, news_by_section: dict, state
         "last_signal": state.get("scan", {}).get("last_signal"),
     }
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, ensure_ascii=False, default=str))
+    path.write_text(json.dumps(data, ensure_ascii=False, default=str), encoding="utf-8")
 
 
 def run(now: datetime, state: dict, deliver, data_path: Path, force_slot: str | None = None,
         force_scan: bool = False) -> dict:
     news_by_section = news.fetch_all(now)
     quotes = market.fetch_quotes()
+    if quotes:
+        state["last_quotes"] = quotes
     state["source_status"] = {**state.get("source_status", {}),
                               "Notowania (Yahoo Finance)": f"OK ({len(quotes)})" if quotes else "Błąd / brak danych",
                               "Newsy (RSS)": f"OK ({sum(len(v) for v in news_by_section.values())})"}

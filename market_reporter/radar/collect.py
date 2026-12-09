@@ -22,7 +22,7 @@ from .sec_ext import html_to_text
 
 log = logging.getLogger(__name__)
 HERE = Path(__file__).parent
-SOURCES = json.loads((HERE / "sources.json").read_text())
+SOURCES = json.loads((HERE / "sources.json").read_text(encoding="utf-8"))
 UA = {"User-Agent": "Mozilla/5.0 (RationalInvestor radar)"}
 STATEMENT_VERBS = re.compile(
     r"\b(said|says|say|told|tells|warn(?:s|ed)?|expect(?:s|ed)?|predict(?:s|ed)?|according to|interview|remarks|"

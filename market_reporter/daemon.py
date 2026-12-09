@@ -65,9 +65,11 @@ def serve(directory: Path, port: int) -> None:
 
 
 def loop(run_cycle, deliver, state_path: Path, interval_min: int, max_cycles: int | None = None,
-         sleep=time.sleep, clock=lambda: datetime.now(timezone.utc)) -> int:
+         sleep=time.sleep, clock=lambda: datetime.now(timezone.utc), on_start=None) -> int:
     """run_cycle(now, state) -> state. Błąd jednego cyklu nie zatrzymuje agenta."""
     state = report.load_state(state_path)
+    if on_start:
+        on_start(lambda: report.load_state(state_path))  # np. nasłuch pytań; czyta ostatni zapisany stan
     now = clock()
     note = gap_note(state.get("daemon_last_cycle"), now, interval_min)
     start = (f"✅ Rational Investor: agent wystartował {now.astimezone(config.PL_TZ):%d.%m %H:%M}. "

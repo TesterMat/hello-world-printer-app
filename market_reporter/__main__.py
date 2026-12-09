@@ -16,7 +16,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import analysis, config, cycle, daemon, market, news, notify, report, scanner
+from . import analysis, config, cycle, daemon, market, news, notify, report, scanner, telegram_bot
 
 log = logging.getLogger("market_reporter")
 DEFAULT_DATA = "site_data/data/latest.json"
@@ -99,7 +99,8 @@ def run_daemon_mode(args) -> int:
         return cycle.run(now, state, send, data, force_scan=args.force)
 
     try:
-        return daemon.loop(one, send, Path(args.state).with_name("cycle_state.json"), args.interval, args.max_cycles)
+        return daemon.loop(one, send, Path(args.state).with_name("cycle_state.json"), args.interval, args.max_cycles,
+                           on_start=None if args.dry_run else telegram_bot.start)
     except KeyboardInterrupt:
         log.info("Zatrzymano.")
         return 0
@@ -119,6 +120,9 @@ def main(argv=None) -> int:
     p.add_argument("--briefing", choices=[k for _, k, _ in config.BRIEFING_SLOTS],
                    help="wymuś odprawę danego typu teraz (tryb cycle)")
     args = p.parse_args(argv)
+    for stream in (sys.stdout, sys.stderr):  # konsola Windows nie zna emoji - nie przerywaj z tego powodu
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 
     if args.mode == "daemon":
@@ -154,8 +158,8 @@ def main(argv=None) -> int:
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     stamp = now.astimezone(config.NY_TZ).strftime("%Y%m%d-%H%M")
-    (out_dir / f"{stamp}-{mode}.html").write_text(html_body)
-    (out_dir / f"{stamp}-{mode}.txt").write_text(text)
+    (out_dir / f"{stamp}-{mode}.html").write_text(html_body, encoding="utf-8")
+    (out_dir / f"{stamp}-{mode}.txt").write_text(text, encoding="utf-8")
 
     if args.dry_run:
         print(text)

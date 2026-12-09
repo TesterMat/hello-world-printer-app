@@ -2,7 +2,7 @@
 import { Card, Src } from "@/components/ui";
 import { Num } from "@/components/fields";
 import { num, useStored } from "@/lib/data";
-import { aboveMarket, indexDemand, lockupSupply, recovery, tranches, type Tranche } from "@/lib/tools";
+import { aboveMarket, contractValue, indexDemand, lockupSupply, realGrowth, recovery, tranches, type Tranche } from "@/lib/tools";
 
 export function TrancheCalc({ usdpln }: { usdpln: number }) {
   const [list, setList] = useStored<Tranche[]>("transze", [{ price: 0, amount: 0 }, { price: 0, amount: 0 }, { price: 0, amount: 0 }]);
@@ -107,6 +107,52 @@ export function RecoveryCalc() {
         <div><div className="text-xs text-neutral-400">Zostaje</div><b>{c.capital ? `${num(c.capital * (1 - c.loss / 100), 0)} zł` : "—"}</b></div>
         <div><div className="text-xs text-neutral-400">Potrzebny wzrost</div><b className="text-amber-300">{num(recovery(c.loss / 100) * 100)}%</b></div>
       </div>
+    </Card>
+  );
+}
+
+export function ContractCalc() {
+  const [c, setC] = useStored("kontrakt", { value: 0, years: 5, margin: 25, tax: 21, discount: 10, capex: 0, shares: 0 });
+  const s = (k: keyof typeof c) => (v: number) => setC({ ...c, [k]: v });
+  const ok = c.value > 0 && c.years >= 1 && c.shares > 0;
+  const r = contractValue({ value: c.value, years: Math.round(c.years), margin: c.margin / 100, tax: c.tax / 100, discount: c.discount / 100, capex: c.capex, sharesM: c.shares });
+  return (
+    <Card title="Ile naprawdę wart jest kontrakt?">
+      <p className="mb-2 text-xs text-neutral-400">Wartość kontraktu to nie zysk. Liczy się, ile dodatkowej gotówki zostanie w firmie po kosztach, podatku i inwestycjach – przeliczone na dzisiejsze pieniądze.</p>
+      <div className="grid grid-cols-2 gap-3">
+        <Num label="Wartość kontraktu (mld USD)" v={c.value} on={s("value")} />
+        <Num label="Czas realizacji (lata)" v={c.years} on={s("years")} />
+        <Num label="Marża operacyjna (%)" v={c.margin} on={s("margin")} />
+        <Num label="Podatek (%)" v={c.tax} on={s("tax")} />
+        <Num label="Stopa dyskontowa (%)" v={c.discount} on={s("discount")} />
+        <Num label="Dodatkowe inwestycje (mld USD)" v={c.capex} on={s("capex")} />
+        <Num label="Liczba akcji spółki (mln)" v={c.shares} on={s("shares")} />
+      </div>
+      {ok && (
+        <div className="mt-3 grid grid-cols-2 gap-3 text-sm tabular-nums">
+          <div><div className="text-xs text-neutral-400">Roczne przychody</div><b>{num(r.revenue)} mld USD</b></div>
+          <div><div className="text-xs text-neutral-400">Roczny zysk operacyjny</div><b>{num(r.operating * 1000, 0)} mln USD</b></div>
+          <div><div className="text-xs text-neutral-400">Wartość dzisiaj (uproszczone NPV)</div><b className={r.npv >= 0 ? "text-emerald-400" : "text-red-400"}>{num(r.npv)} mld USD</b></div>
+          <div><div className="text-xs text-neutral-400">Wpływ na jedną akcję</div><b className={r.npv >= 0 ? "text-emerald-400" : "text-red-400"}>{num(r.perShare)} USD</b></div>
+        </div>
+      )}
+      <p className="mt-3 text-xs text-amber-300">Zanim uwierzysz w wynik: czy to podpisany kontrakt, umowa ramowa, list intencyjny czy tylko maksymalny limit zamówień? Jaka część jest gwarantowana? Czy rynek nie miał tego już w prognozach?</p>
+      <Src>Model przybliżony: równe przychody co roku, zysk operacyjny po podatku zamiast pełnych przepływów; pomija kapitał obrotowy, ryzyko wykonania i finansowanie.</Src>
+    </Card>
+  );
+}
+
+export function RealGrowthCalc() {
+  const [c, setC] = useStored("wzrost-realny", { nominal: 0, inflation: 0 });
+  const ok = c.inflation > -100 && (c.nominal !== 0 || c.inflation !== 0);
+  return (
+    <Card title="Wzrost realny (po inflacji)">
+      <div className="grid grid-cols-2 gap-3">
+        <Num label="Wzrost nominalny (%)" v={c.nominal} on={(x) => setC({ ...c, nominal: x })} />
+        <Num label="Inflacja w tym okresie (%)" v={c.inflation} on={(x) => setC({ ...c, inflation: x })} />
+      </div>
+      <p className="mt-3 text-sm">Wzrost realny: <b className="text-lg tabular-nums">{ok ? `${num(realGrowth(c.nominal / 100, c.inflation / 100) * 100)}%` : "—"}</b></p>
+      <Src>(1 + wzrost nominalny) / (1 + inflacja) − 1. Przychody, które urosły o 100% przy inflacji 48%, realnie urosły o 35%.</Src>
     </Card>
   );
 }

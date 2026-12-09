@@ -75,10 +75,27 @@ Pełna specyfikacja: [docs/Rational_Investor_MASTER.html](docs/Rational_Investor
 | 36 Bezpieczeństwo | 🟡 | sekrety tylko w GitHub Secrets, brak dostępu do brokera; brak logowania – strona jest publiczna, a portfel i dziennik zostają w przeglądarce |
 | 37–38 Testy, pomiar skuteczności | 🟡 | testy jednostkowe wzorów i potoku; brak backtestów i archiwum prognoz |
 
+### Wersja 3.0 specyfikacji (64 moduły) – co doszło
+
+Specyfikacja: [docs/Rational_Investor_3_MASTER.html](docs/Rational_Investor_3_MASTER.html). Względem tabeli wyżej:
+
+| Moduł 3.0 | Stan | Uwagi |
+|---|---|---|
+| 27 Charlie AI, 43 Snap & Analyze | 🟡 | pytania i screenshoty przez Telegram w trybie lokalnym; bez wyszukiwania w internecie na żywo, bez głosu |
+| 58 Pięć filarów | 🟡 | każdy alert opisuje wpływ przez politykę, kapitał, technologię, ekonomię i psychologię – tylko tam, gdzie są dowody |
+| 53 Contract Intelligence, 55 Contract-to-Valuation | 🟡 | alert rozróżnia list intencyjny / umowę ramową / podpisany kontrakt / limit zamówień; kalkulator wpływu na wycenę. Bez czytania pełnych umów |
+| 49 Technology Intelligence, 50 Political Intelligence | 🟡 | szersze zapytania (chipy, centra danych, kontrole eksportu, CHIPS Act, EU AI Act, Tajwan) i notowania ASML, TSMC, AMD, Broadcom, Meta, Oracle |
+| 62 Real Growth Attribution | 🟡 | kalkulator wzrostu realnego |
+| 44–47 Analiza przyczynowa i historia decyzji | ⬜ | wymaga trwałej bazy wydarzeń i dłuższej historii cen |
+| 52 Document Intelligence (PDF, OCR, wersje) | ⬜ | dziś tylko komunikaty 8-K, Form 4 i sekcje 10-K |
+| 51, 56, 59–61, 63 Państwa, strategie, rotacja kapitału | ⬜ | wymaga danych IMF / Eurostat / zamówień publicznych |
+| Głos (STT / TTS) | ⬜ | Telegram potrafi odczytać wiadomość funkcją telefonu; własnej syntezy mowy nie ma |
+
 ### Monitoring 24/7 – stan faktyczny
 
-Aplikacja **nie działa 24/7**. Agent uruchamia się co 15 minut w dni robocze (ok. 7:00–24:00 czasu polskiego)
-w GitHub Actions, które potrafią się spóźnić o kilkanaście minut. W nocy i w weekendy nic nie jest monitorowane.
+Są dwa sposoby uruchomienia. **Lokalnie** (zalecane, [LOKALNIE.md](LOKALNIE.md)): agent skanuje co 10 minut całą dobę,
+dopóki Twój komputer jest włączony, nie śpi i ma internet; po przerwie sam zgłasza, ile nie monitorował.
+**GitHub Actions**: co 15 minut w dni robocze (ok. 7:00–24:00 czasu polskiego), bez nocy i weekendów, bez Charliego.
 
 | Wariant | Co daje | Czego wymaga |
 |---|---|---|

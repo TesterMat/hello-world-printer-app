@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 NY_TZ = ZoneInfo("America/New_York")
 PL_TZ = ZoneInfo("Europe/Warsaw")
 
-WATCHLIST = json.loads((Path(__file__).parent / "watchlist.json").read_text())["companies"]
+WATCHLIST = json.loads((Path(__file__).parent / "watchlist.json").read_text(encoding="utf-8"))["companies"]
 
 # Zapytania do Google News RSS (sekcja -> lista zapytań)
 NEWS_QUERIES = {
@@ -29,7 +29,20 @@ NEWS_QUERIES = {
     ],
     "AI i Big Tech": [
         "OpenAI OR Nvidia OR Microsoft OR Google AI",
-        "AI chips export regulation",
+        "AMD OR Broadcom OR TSMC OR ASML AI chips",
+        "Meta OR Oracle OR xAI AI data center",
+        "AI model launch benchmark OR pricing API",
+    ],
+    "Kontrakty i inwestycje w technologie": [
+        "AI contract awarded OR signs agreement cloud",
+        "data center investment gigawatt OR billion AI",
+        "government AI contract OR procurement semiconductors",
+    ],
+    "Polityka i technologia": [
+        "AI chips export controls China",
+        "CHIPS Act OR semiconductor subsidies",
+        "EU AI Act OR AI regulation",
+        "Taiwan semiconductor geopolitics",
     ],
 }
 
@@ -63,6 +76,14 @@ TICKERS = {
         "NVDA": "Nvidia (chipy AI)",
         "MSFT": "Microsoft",
         "CRM": "Salesforce (inwestor)",
+    },
+    "Łańcuch technologii AI": {
+        "ASML": "ASML (maszyny do produkcji chipów)",
+        "TSM": "TSMC (produkcja chipów)",
+        "AMD": "AMD (układy obliczeniowe)",
+        "AVGO": "Broadcom (układy i sieci)",
+        "META": "Meta (modele AI)",
+        "ORCL": "Oracle (chmura)",
     },
     "Stopy i obligacje": {
         "^IRX": "US 13-tyg. T-Bill (%)",

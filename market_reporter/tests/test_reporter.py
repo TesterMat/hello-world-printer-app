@@ -168,3 +168,43 @@ def test_daemon_env_gap_and_loop(tmp_path, monkeypatch):
     assert len(calls) == 4  # błędy nie zatrzymują pętli
     assert sent == ["Agent wystartował", "Agent ma problem", "Agent znów działa"]
     assert report.load_state(tmp_path / "s.json")["ok"] is True
+
+
+def test_charlie_and_telegram(monkeypatch):
+    from market_reporter import charlie, scanner, telegram_bot
+    assert charlie.parse_command("/krotko Co z NVDA?") == ("krotko", "Co z NVDA?")
+    assert charlie.parse_command("/pełny") == ("pelny", "")
+    assert charlie.parse_command("Dlaczego spada?") == ("normalnie", "Dlaczego spada?")
+
+    state = {"last_quotes": {"NVDA": {"name": "Nvidia", "price": 150.0, "change_pct": -3.0, "as_of": "x"}},
+             "companies": [{"ticker": "NVDA", "name": "Nvidia", "identity": {"verified": True, "filings": []}, "fundamentals": {"price": 150}}],
+             "alerts": [{"time": "t", "text": "alert"}], "radar": {}}
+    ctx = charlie.build_context(state)
+    assert '"NVDA"' in ctx and "150.0" in ctx
+
+    seen = {}
+    monkeypatch.setattr(charlie.llm, "available", lambda: True)
+    monkeypatch.setattr(charlie.llm, "text", lambda system, content, effort="medium": seen.update(c=content, e=effort) or "odp")
+    assert charlie.answer("/krotko co z NVDA?", state, b"\\xff\\xd8img") == "odp"
+    assert seen["c"][0]["type"] == "image" and seen["c"][0]["source"]["media_type"] == "image/jpeg" and seen["e"] == "low"
+    assert "PYTANIE UŻYTKOWNIKA: co z NVDA?" in seen["c"][1]["text"]
+    assert "za duży" in charlie.answer("x", state, b"0" * (charlie.MAX_IMAGE_BYTES + 1))
+    monkeypatch.setattr(charlie.llm, "text", lambda *a, **k: None)
+    assert "Nie udało się" in charlie.answer("pytanie", state)
+
+    up = {"message": {"chat": {"id": 42}, "caption": "co to?", "photo": [{"file_id": "a", "width": 90}, {"file_id": "b", "width": 800}]}}
+    assert telegram_bot.extract(up, "42") == {"text": "co to?", "file_id": "b", "media_type": "image/jpeg"}
+    assert telegram_bot.extract(up, "999") is None  # obcy czat - ignorujemy
+    assert telegram_bot.extract({"message": {"chat": {"id": 42}, "sticker": {}}}, "42") is None
+    assert "Charlie" in telegram_bot.handle({"text": "/start", "file_id": None}, dict, "tok")
+    assert "Ostatni cykl" in telegram_bot.handle({"text": "/status", "file_id": None}, lambda: {"daemon_last_cycle": "dziś"}, "tok")
+    monkeypatch.setattr(charlie, "answer", lambda q, st, img, mt: f"{q}|{img!r}")
+    assert telegram_bot.handle({"text": "hej", "file_id": "f1"}, dict, "tok", fetch=lambda t, f: b"IMG") == "hej|b'IMG'"
+
+    sig = {"co_sie_wydarzylo": "a", "dlaczego_wazne": "b", "wartosc_czy_nastroje": "oba", "kierunek_ceny": "wzrost", "pewnosc": 60,
+           "spolki": [], "argumenty_przeciwne": "c", "do_potwierdzenia": "d", "zrodla": [],
+           "filary": {"polityka": "", "kapital": "", "technologia": "nowy model", "ekonomia": "", "psychologia": ""},
+           "kontrakt": {"rodzaj": "umowa ramowa", "strony": "X i Y", "wartosc": "10 mld USD", "czego_nie_wiemy": "część gwarantowana"}}
+    txt = scanner.render_alert(datetime(2026, 12, 9, 12, tzinfo=timezone.utc), sig, [], {}, [])
+    assert "Technologia: nowy model" in txt and "Polityka" not in txt
+    assert "Kontrakt (umowa ramowa): X i Y, 10 mld USD" in txt and "to nie zysk" in txt

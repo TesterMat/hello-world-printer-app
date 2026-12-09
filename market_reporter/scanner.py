@@ -19,9 +19,12 @@ log = logging.getLogger(__name__)
 MOVE_THRESHOLDS = {
     "^GSPC": 0.5, "^IXIC": 0.7, "ES=F": 0.5, "NQ=F": 0.7, "^VIX": 8.0,
     "ANT": 2.0, "AMZN": 1.5, "GOOGL": 1.5, "NVDA": 2.0, "MSFT": 1.5, "CRM": 2.0,
+    "AMD": 2.5, "AVGO": 2.5, "TSM": 2.0, "ASML": 2.0, "META": 2.0, "ORCL": 2.5,
     "^TNX": 2.0, "CL=F": 2.0, "BTC-USD": 3.0, "USDPLN=X": 0.7,
 }
 SEEN_TTL_HOURS = 36
+PILLARS = {"polityka": "🏛 Polityka", "kapital": "💵 Kapitał", "technologia": "🧠 Technologia",
+           "ekonomia": "📊 Ekonomia", "psychologia": "🎭 Psychologia"}
 
 SIGNAL_SCHEMA = {
     "type": "object",
@@ -49,9 +52,29 @@ SIGNAL_SCHEMA = {
         "argumenty_przeciwne": {"type": "string"},
         "do_potwierdzenia": {"type": "string", "description": "co wymaga sprawdzenia w źródle oficjalnym"},
         "zrodla": {"type": "array", "items": {"type": "string"}, "description": "tytuły i źródła użytych nagłówków"},
+        "filary": {
+            "type": "object",
+            "description": "wpływ przez pięć filarów; dla filaru bez dowodów wpisz pusty tekst - nie wymuszaj wpływu",
+            "properties": {k: {"type": "string"} for k in PILLARS},
+            "required": list(PILLARS),
+            "additionalProperties": False,
+        },
+        "kontrakt": {
+            "type": "object",
+            "description": "wypełnij, gdy wydarzenie dotyczy umowy lub zamówienia",
+            "properties": {
+                "rodzaj": {"type": "string", "enum": ["nie dotyczy", "list intencyjny", "umowa ramowa", "podpisany kontrakt",
+                                                      "maksymalny limit zamówień", "zrealizowane przychody", "niejasne"]},
+                "strony": {"type": "string"},
+                "wartosc": {"type": "string", "description": "kwota i waluta dokładnie jak w źródle, albo pusty tekst"},
+                "czego_nie_wiemy": {"type": "string", "description": "np. część gwarantowana, harmonogram, marża, warunki anulowania"},
+            },
+            "required": ["rodzaj", "strony", "wartosc", "czego_nie_wiemy"],
+            "additionalProperties": False,
+        },
     },
     "required": ["istotny", "pewnosc", "co_sie_wydarzylo", "dlaczego_wazne", "wartosc_czy_nastroje",
-                 "kierunek_ceny", "spolki", "argumenty_przeciwne", "do_potwierdzenia", "zrodla"],
+                 "kierunek_ceny", "spolki", "argumenty_przeciwne", "do_potwierdzenia", "zrodla", "filary", "kontrakt"],
     "additionalProperties": False,
 }
 
@@ -68,6 +91,10 @@ Zasady:
   Rutynowe artykuły i komentarze = false.
 - "pewnosc" kalibruj uczciwie: rynek jest w dużej mierze nieprzewidywalny; >75 tylko przy bardzo wyraźnym
   katalizatorze potwierdzonym ruchem cen. Zaznacz, jeśli wydarzenie może być już w cenie.
+- Pięć filarów (polityka, kapitał, technologia, ekonomia, psychologia): opisz wpływ tylko tam, gdzie dane go pokazują.
+  Filar bez dowodów zostaw pusty. Sektor technologii i AI jest priorytetem.
+- Kontrakty: wartość kontraktu to nie zysk. Rozróżnij list intencyjny, umowę ramową, podpisany kontrakt,
+  maksymalny limit zamówień i faktyczne przychody. Kwotę podaj tylko, jeśli jest w nagłówku. Wypisz, czego nie wiemy.
 - Brak związku przyczynowego tylko na podstawie zbieżności w czasie.
 - Nie wydawaj poleceń kupna/sprzedaży."""
 
@@ -165,6 +192,13 @@ def render_alert(now: datetime, signal: dict | None, triggers: list, quotes: dic
         ]
         for i in signal["spolki"]:
             lines.append(f"  {ARROWS.get(i['kierunek'], '')} {i['ticker']}: {i['dlaczego']}")
+        pillars = [(PILLARS[k], v) for k, v in (signal.get("filary") or {}).items() if k in PILLARS and v.strip()]
+        if pillars:
+            lines += ["", "Pięć filarów:"] + [f"{name}: {v}" for name, v in pillars]
+        k = signal.get("kontrakt") or {}
+        if k.get("rodzaj", "nie dotyczy") != "nie dotyczy":
+            lines += ["", f"📝 Kontrakt ({k['rodzaj']}): {k.get('strony', '')}" + (f", {k['wartosc']}" if k.get("wartosc") else ""),
+                      "   Wartość kontraktu to nie zysk." + (f" Nie wiemy: {k['czego_nie_wiemy']}" if k.get("czego_nie_wiemy") else "")]
         lines += ["", f"↔️ Argumenty przeciwne: {signal['argumenty_przeciwne']}",
                   f"🔎 Do potwierdzenia: {signal['do_potwierdzenia']}"]
         if signal["zrodla"]:
