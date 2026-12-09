@@ -9,12 +9,13 @@ Tryb auto wybiera raport wg czasu w Nowym Jorku (dni robocze):
 from __future__ import annotations
 
 import argparse
+import html
 import logging
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import analysis, config, market, news, notify, report
+from . import analysis, config, market, news, notify, report, scanner
 
 log = logging.getLogger("market_reporter")
 
@@ -32,16 +33,48 @@ def auto_mode(now: datetime) -> str | None:
     return None
 
 
+def deliver(subject: str, text: str, html_body: str | None = None) -> bool:
+    sent = False
+    for fn, a in ((notify.send_email, (subject, text, html_body or f"<pre>{html.escape(text)}</pre>")),
+                  (notify.send_telegram, (text,))):
+        try:
+            sent |= fn(*a)
+        except Exception as exc:
+            log.error("Wysyłka %s nieudana: %s", fn.__name__, exc)
+    return sent
+
+
+def run_scan_mode(now: datetime, args) -> int:
+    if not args.force and not scanner.scan_window(now):
+        log.info("Poza oknem skanowania - koniec.")
+        return 0
+    state_path = Path(args.state).with_name("scan_state.json")
+    state = report.load_state(state_path)
+    alert, new_state = scanner.run_scan(now, news.fetch_all(now), market.fetch_quotes(), state)
+    if alert:
+        print(alert)
+        if not args.dry_run:
+            subject = "ALERT: " + alert.splitlines()[1][:80] if len(alert.splitlines()) > 1 else "ALERT rynkowy"
+            deliver(subject, alert)
+    else:
+        log.info("Brak istotnych zmian - bez alertu.")
+    report.save_state(state_path, new_state)
+    return 0
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description="Raporty: Anthropic + rynek USA + stopy")
-    p.add_argument("--mode", default="auto", choices=["auto", "premarket", "intraday", "close"])
+    p.add_argument("--mode", default="auto", choices=["auto", "premarket", "intraday", "close", "scan"])
     p.add_argument("--dry-run", action="store_true", help="nie wysyłaj, tylko wypisz/zapisz")
     p.add_argument("--state", default="state/last_snapshot.json")
     p.add_argument("--out-dir", default="reports")
+    p.add_argument("--force", action="store_true", help="skanuj także poza oknem czasowym")
     args = p.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 
     now = datetime.now(timezone.utc)
+    if args.mode == "scan":
+        return run_scan_mode(now, args)
     mode = auto_mode(now) if args.mode == "auto" else args.mode
     if not mode:
         log.info("Poza godzinami raportów (%s NY) - koniec.", now.astimezone(config.NY_TZ).strftime("%a %H:%M"))
@@ -75,13 +108,7 @@ def main(argv=None) -> int:
         print(text)
     else:
         subject = f"{report.MODE_TITLES[mode]} - {now.astimezone(config.NY_TZ):%d.%m %H:%M} NY"
-        sent = False
-        for fn, a in ((notify.send_email, (subject, text, html_body)), (notify.send_telegram, (text,))):
-            try:
-                sent |= fn(*a)
-            except Exception as exc:
-                log.error("Wysyłka %s nieudana: %s", fn.__name__, exc)
-        if not sent:
+        if not deliver(subject, text, html_body):
             log.warning("Nic nie wysłano (brak konfiguracji SMTP/Telegram). Raport zapisany w %s", out_dir)
             print(text)
 

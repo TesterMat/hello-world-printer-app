@@ -60,3 +60,36 @@ def test_fred_parse_and_chunk():
     assert market.parse_fred_csv("DATE,DFF\n2026-12-07,3.62\n2026-12-08,.\n2026-12-08,3.58\n") == ("2026-12-08", 3.58, 3.62)
     parts = notify.chunk("a" * 50 + "\n" + "b" * 30, limit=40)
     assert all(len(p) <= 40 for p in parts) and "".join(parts) == "a" * 50 + "\n" + "b" * 30
+
+
+def test_scanner_first_run_then_price_trigger(monkeypatch):
+    from market_reporter import scanner
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("ANTHROPIC_AUTH_TOKEN", raising=False)
+    items = {"Anthropic": news.parse_feed("Anthropic", RSS, NOW)}
+    alert, state = scanner.run_scan(NOW, items, QUOTES, {})
+    assert alert is None and state["quotes"]["^GSPC"] == 6100.0
+    # brak zmian -> brak alertu
+    alert, state = scanner.run_scan(NOW, items, QUOTES, state)
+    assert alert is None
+    # spadek S&P o 1% w 15 min -> alert z reguły cenowej
+    q2 = {k: dict(v) for k, v in QUOTES.items()}
+    q2["^GSPC"]["price"] = 6039.0
+    alert, _ = scanner.run_scan(NOW, items, q2, state)
+    assert alert and "S&P 500: ▼ -1.00%" in alert
+
+
+def test_scanner_ai_signal_gating(monkeypatch):
+    from market_reporter import scanner
+    state = {"time": "x", "seen": {}, "quotes": {}}
+    items = {"Anthropic": news.parse_feed("Anthropic", RSS, NOW)}
+    sig = {"kierunek": "wzrost", "pewnosc": 70, "istotny": True, "horyzont": "dziś",
+           "instrumenty": [{"nazwa": "Amazon", "kierunek": "wzrost", "dlaczego": "inwestor"}],
+           "kluczowe_newsy": ["Anthropic raises new funding"], "uzasadnienie": "Nowe finansowanie.",
+           "ryzyka": "Już wycenione."}
+    monkeypatch.setattr(scanner, "ai_signal", lambda *a: sig)
+    alert, _ = scanner.run_scan(NOW, items, QUOTES, state)
+    assert "WZROST" in alert and "pewność 70%" in alert
+    monkeypatch.setattr(scanner, "ai_signal", lambda *a: {**sig, "pewnosc": 40})
+    alert, _ = scanner.run_scan(NOW, items, QUOTES, state)
+    assert alert is None

@@ -10,6 +10,18 @@ Automatyczne raporty do podejmowania decyzji na podstawie faktów i liczb:
 
 \* W okresach, gdy zmiana czasu w USA i w Europie nie pokrywa się, różnica może wynosić 5 h.
 
+## Skaner co 15 minut (agent alertów)
+Workflow `.github/workflows/market-scan.yml` co 15 min (dni robocze, 7:00–17:59 NY = ok. 13:00–23:59 PL):
+1. pobiera nagłówki i notowania, wybiera tylko **nowe** od poprzedniego skanu,
+2. Claude ocenia: **wzrost / spadek / neutralnie / niepewnie**, pewność 0–100, które instrumenty, dlaczego, ryzyka,
+3. **alert wysyła tylko gdy coś jest istotne** (pewność ≥ `ALERT_MIN_CONFIDENCE`, domyślnie 60)
+   albo gdy cena ruszyła ponad próg w ~15 min (np. S&P 500 ±0,5%, Nvidia ±2%, VIX ±8%) — progi w `scanner.py`.
+
+Próg pewności zmienisz w Settings → Secrets and variables → Actions → **Variables**: `ALERT_MIN_CONFIDENCE`.
+Lokalnie: `python -m market_reporter --mode scan --force --dry-run`.
+
+Sygnał jest oceną prawdopodobieństwa na podstawie newsów, a nie pewną prognozą.
+
 ## Co zbiera
 - **Newsy**: Google News RSS (Anthropic, Claude, finansowanie/wycena/IPO; rynek USA; Fed, CPI, rynek pracy,
   rentowności; AI i Big Tech) + MarketWatch, CNBC, komunikaty Fed. Deduplikacja, tylko ostatnie 24 h.
