@@ -4,6 +4,8 @@ import { useSearchParams } from "next/navigation";
 import { Card, Details, Page, Src } from "@/components/ui";
 import { big, num, pct, plTime, useData, useStored } from "@/lib/data";
 import { mos, useRadar, type Proposal } from "@/lib/radar";
+import { DeviationTable, EvidenceList, PriceValueChart, VerdictBadge } from "@/components/value";
+import { verdictFor } from "@/lib/verdict";
 import { impliedGrowth, perShare, type Inputs, type Scenario } from "@/lib/valuation";
 
 const DEFAULT_SCEN: Scenario[] = [
@@ -11,6 +13,17 @@ const DEFAULT_SCEN: Scenario[] = [
   { name: "Bazowy", g1: 0.20, g2: 0.10, marginT: 0.25 },
   { name: "Optymistyczny", g1: 0.35, g2: 0.15, marginT: 0.35 },
 ];
+const valueOk = (v: number) => (Number.isFinite(v) && v > 0 ? v : null);
+const PRICE_VS_VALUE = [
+  ["Optymistyczny wywiad prezesa", "możliwy wzrost", "niekoniecznie"],
+  ["Podpisanie dużego kontraktu", "możliwy wzrost", "potencjalnie dodatni – zależy od marży i skali"],
+  ["Koniec lock-upu (podaż akcji)", "możliwy spadek", "zwykle niewielki bezpośredni"],
+  ["Wejście do indeksu (np. Nasdaq-100)", "możliwy wzrost", "zwykle niewielki bezpośredni"],
+  ["Trwały wzrost marży", "możliwy wzrost", "dodatni"],
+  ["Utrata przewagi technologicznej", "możliwy spadek", "ujemny"],
+  ["Euforia medialna", "możliwy wzrost", "niekoniecznie"],
+  ["Obniżka stóp procentowych", "możliwy wzrost", "może zwiększyć wycenę DCF (niższa stopa dyskontowa)"],
+] as const;
 const EMPTY: Inputs = { revenue: 0, marginNow: 0, shares: 0, cash: 0, debt: 0, price: 0, r: 0.10, tg: 0.03 };
 
 function Field({ label, value, onChange, unit, scale = 1 }: { label: string; value: number; onChange: (v: number) => void; unit?: string; scale?: number }) {
@@ -44,6 +57,7 @@ function Valuation() {
 
   const { data: radar } = useRadar();
   const proposals = (radar?.statements || []).filter((s) => s.wycena?.ticker === ticker).map((s) => ({ s, p: s.wycena as Proposal }));
+  const verdict = verdictFor(ticker, data, radar, valueOk(perShare(inp, scen[1])));
   const [applied, setApplied] = useState<string | null>(null);
   const apply = (id: string, p: Proposal) => {
     const ni = { ...inp }; const ns = scen.map((x) => ({ ...x }));
@@ -85,6 +99,18 @@ function Valuation() {
               <div className={`text-lg font-semibold tabular-nums ${inp.price > base ? "text-red-400" : "text-emerald-400"}`}>
                 {pct(Math.abs(inp.price / base - 1) * 100, 0).replace("+", "")}</div></div>
           </div>
+          <div className="mt-4 rounded-lg bg-neutral-800/60 p-3">
+            <div className="flex items-center justify-between gap-2"><b className="text-sm">Wartość czy emocje?</b><VerdictBadge v={verdict.verdict} /></div>
+            <p className="mt-1 text-sm">{verdict.headline}</p>
+            <p className="text-xs text-neutral-400">{verdict.explanation}</p>
+            <EvidenceList v={verdict} />
+          </div>
+          <div className="mt-4"><PriceValueChart history={company?.history || []} value={base} lo={lo} hi={hi} price={inp.price} /></div>
+          <div className="mt-1 flex gap-3 text-[11px] text-neutral-400"><span className="text-sky-400">━ cena (tygodniowo, Yahoo)</span><span className="text-emerald-400">╌ Twoja wartość bazowa</span><span className="text-amber-400">▒ przedział scenariuszy</span></div>
+          <Details summary="Tabela: cena a wartość">
+            <DeviationTable value={base} price={inp.price} />
+            <p className="text-neutral-400">Przykład: jeśli cena spada z powodu chwilowej podaży akcji, a fundamenty się nie zmieniły – może pojawić się okazja. Jeśli spada, bo firma traci klientów i jej wartość też spadła – to nie okazja, tylko nowa rzeczywistość. Dlatego zawsze najpierw pytamy: co się zmieniło?</p>
+          </Details>
           <div className="relative mt-6 h-3 rounded-full bg-neutral-800">
             <div className="absolute h-3 rounded-full bg-emerald-700" style={{ left: 0, width: posPct(lo) }} />
             <div className="absolute h-3 bg-amber-700" style={{ left: posPct(lo), width: `calc(${posPct(hi)} - ${posPct(lo)})` }} />
@@ -162,6 +188,13 @@ function Valuation() {
             </table>
           ) : <p>Uzupełnij dane wejściowe.</p>}
           <p className="text-neutral-400">Zielone: wycena ≥ cena rynkowa. Zobacz, jak bardzo wynik zależy od założeń – dlatego pokazujemy przedział, a nie jedną liczbę.</p>
+        </Details>
+        <Details summary="Ściąga: co wpływa na cenę, a co na wartość">
+          <table className="w-full text-xs">
+            <thead className="text-neutral-400"><tr><th className="text-left">Wydarzenie</th><th className="text-left">Cena akcji</th><th className="text-left">Wartość firmy</th></tr></thead>
+            <tbody>{PRICE_VS_VALUE.map(([e, p, v]) => <tr key={e} className="border-t border-neutral-800"><td className="py-1 pr-2">{e}</td><td className="pr-2">{p}</td><td>{v}</td></tr>)}</tbody>
+          </table>
+          <p className="text-neutral-400">Świetny wywiad i +20% kursu nie oznacza, że firma stała się o 20% bardziej wartościowa. Wartość zmieniają przychody, marże, przepływy pieniężne, przewagi konkurencyjne i stopy procentowe.</p>
         </Details>
         <Details summary="Jak to liczymy?">
           <p>Model DCF: przychody rosną w dwóch fazach (lata 1–5 i 6–10), marża wolnych przepływów (FCF) zmienia się liniowo do docelowej. Przepływy dyskontujemy stopą r, po 10 latach dodajemy wartość końcową (wzrost wieczysty). Wartość akcji = (suma + gotówka − dług) / liczba akcji.</p>

@@ -30,7 +30,7 @@ export type Fundamentals = {
 export type Company = {
   ticker: string; name: string; alerts: { above: number | null; below: number | null };
   identity: { verified: boolean; status: string; cik?: string; legal_name?: string; exchange?: string; url?: string; filings: Filing[] };
-  fundamentals: Fundamentals;
+  fundamentals: Fundamentals; history?: { d: string; c: number }[];
 };
 export type Briefing = {
   id: string; slot: string; title: string; time: string; text: string;

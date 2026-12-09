@@ -69,7 +69,8 @@ def refresh_slow(state: dict, now: datetime, force: bool = False) -> None:
         for c in config.WATCHLIST:
             ident = (sec.identity_and_filings(c["ticker"], tmap, c["name"]) if tmap is not None else
                      {"verified": False, "status": "SEC EDGAR niedostępny - brak zweryfikowanych danych", "filings": []})
-            companies.append({**c, "identity": ident, "fundamentals": fundamentals.fetch(c["ticker"])})
+            companies.append({**c, "identity": ident, "fundamentals": fundamentals.fetch(c["ticker"]),
+                              "history": fundamentals.history(c["ticker"])})
         state["companies"] = companies
         state["refreshed"]["companies"] = now.isoformat()
     if force or _stale(state, "calendar", now):

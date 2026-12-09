@@ -1,7 +1,11 @@
 "use client";
 import Link from "next/link";
 import { Badge, Card, Details, NoData, Page, Src, Stat } from "@/components/ui";
+import { useEffect, useState } from "react";
+import { EvidenceList, VerdictBadge } from "@/components/value";
 import { num, pct, plTime, tone, useData } from "@/lib/data";
+import { useRadar } from "@/lib/radar";
+import { deviationText, userValue, verdictFor } from "@/lib/verdict";
 
 const KEY = ["ANT", "^GSPC", "^IXIC", "^VIX", "USDPLN=X", "^TNX"];
 
@@ -10,8 +14,42 @@ export default function Today() {
   const b = data?.briefings?.[0];
   const now = new Date().toISOString();
   const upcoming = (data?.calendar || []).filter((e) => e.date >= now).slice(0, 4);
+  const { data: radar } = useRadar();
+  const tickers = (data?.companies || []).map((c) => c.ticker);
+  const [mine, setMine] = useState<Record<string, number | null>>({});
+  const tkey = tickers.join(",");
+  useEffect(() => { setMine(Object.fromEntries(tkey.split(",").filter(Boolean).map((t) => [t, userValue(t)]))); }, [tkey]);
+  const verdicts = tickers.map((t) => verdictFor(t, data, radar, mine[t] ?? null));
   return (
     <Page title="Dzisiaj">
+      <Card title="Wartość czy emocje?">
+        <p className="mb-3 text-xs text-neutral-400">Najważniejsze pytanie: czy zmieniła się wartość przedsiębiorstwa, czy tylko emocje ludzi, którzy handlują jego akcjami?</p>
+        {verdicts.length ? (
+          <ul className="divide-y divide-neutral-800">
+            {verdicts.map((v) => (
+              <li key={v.ticker} className="py-3">
+                <div className="flex items-center justify-between gap-2">
+                  <Link href={`/wycena/?t=${v.ticker}`} className="font-semibold">{v.ticker}</Link>
+                  <VerdictBadge v={v.verdict} />
+                </div>
+                <div className="mt-1 grid grid-cols-3 gap-2 text-xs tabular-nums">
+                  <div><div className="text-neutral-500">Cena</div>{num(v.price)} <span className={tone(v.change)}>{pct(v.change, 1)}</span></div>
+                  <div><div className="text-neutral-500">Szacowana wartość</div>{v.value ? num(v.value) : <Link className="text-sky-400" href={`/wycena/?t=${v.ticker}`}>ustaw →</Link>}</div>
+                  <div><div className="text-neutral-500">Cena vs wartość</div><span className={v.deviation == null ? "" : v.deviation > 0 ? "text-red-400" : "text-emerald-400"}>{deviationText(v.deviation)}</span></div>
+                </div>
+                <p className="mt-1 text-sm">{v.headline}</p>
+                <Details summary="Dlaczego tak uważamy?">
+                  <p>{v.explanation}</p>
+                  <EvidenceList v={v} />
+                  <p className="text-neutral-500">Wycena: {v.valueSource}.</p>
+                </Details>
+              </li>
+            ))}
+          </ul>
+        ) : <NoData what="lista obserwowanych spółek" />}
+        <Src>Ocena łączy ruch kursu z ostatnich sesji z analizą wiadomości i wypowiedzi z 48 h (RADAR, skaner). To wskazówka do sprawdzenia, nie pewność ani rekomendacja.</Src>
+      </Card>
+
       <Card title="Co muszę dzisiaj wiedzieć?" right={b && <Src>{b.title}, {plTime(b.time)}</Src>}>
         {b?.content ? (
           <ol className="list-decimal space-y-2 pl-5 text-sm leading-relaxed">

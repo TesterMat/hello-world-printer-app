@@ -69,3 +69,16 @@ def fetch(ticker: str) -> dict:
         "wzrost_przychodow_przy_marzy_fcf_25proc": reverse_dcf(ev, (out.get("revenue") or 0) * 0.25),
     }
     return out
+
+
+def history(ticker: str, period: str = "1y") -> list[dict]:
+    """Tygodniowe ceny zamknięcia (do wykresu cena vs wartość). Pusta lista, gdy brak danych."""
+    import yfinance as yf
+
+    try:
+        h = yf.Ticker(ticker).history(period=period, interval="1wk", auto_adjust=False)
+    except Exception as exc:
+        log.warning("yfinance history %s: %s", ticker, exc)
+        return []
+    return [{"d": idx.strftime("%Y-%m-%d"), "c": round(float(row["Close"]), 4)}
+            for idx, row in h.iterrows() if row["Close"] == row["Close"]]
