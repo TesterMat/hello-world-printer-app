@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { Badge, Card, Details, NoData, Page, Src, Stat } from "@/components/ui";
 import { useEffect, useState } from "react";
+import { LiveCard } from "@/components/live";
 import { EvidenceList, VerdictBadge } from "@/components/value";
 import { num, pct, plTime, tone, useData } from "@/lib/data";
 import { useRadar } from "@/lib/radar";
@@ -22,6 +23,7 @@ export default function Today() {
   const verdicts = tickers.map((t) => verdictFor(t, data, radar, mine[t] ?? null));
   return (
     <Page title="Dzisiaj">
+      <LiveCard />
       <Card title="Wartość czy emocje?">
         <p className="mb-3 text-xs text-neutral-400">Najważniejsze pytanie: czy zmieniła się wartość przedsiębiorstwa, czy tylko emocje ludzi, którzy handlują jego akcjami?</p>
         {verdicts.length ? (

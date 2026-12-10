@@ -71,6 +71,12 @@ akcji z USA, wpisz w `.env` klucz jednego z dostawców:
 | Alpaca (zalecany) | `ALPACA_KEY_ID`, `ALPACA_SECRET_KEY` | Darmowy plan daje ceny z giełdy IEX (część obrotu, nie cały rynek). |
 | Twelve Data | `TWELVEDATA_API_KEY` | Darmowy plan: 800 zapytań na dobę, więc agent odświeża ceny rzadziej. |
 
+**Ceny na żywo (co sekundę).** Z kluczami Alpaca agent pyta o ceny raz na sekundę – to 60 zapytań
+na minutę przy limicie 200 w darmowym planie. Panel (`http://localhost:8765/`) pokazuje wtedy kartę
+„Na żywo” z wykresem ostatnich 15 minut, a alert przy Twoim poziomie kupna wychodzi w ciągu sekundy,
+a nie przy następnym skanie. Rzadszy odczyt: `LIVE_INTERVAL_SEC=5` w `.env`; wyłączenie: `LIVE=0`.
+Z Twelve Data tryb na żywo nie działa (limit 8 zapytań na minutę).
+
 Ceny i limity dostawców się zmieniają – sprawdź aktualny cennik na ich stronach przed założeniem konta.
 Indeksy, kontrakty, waluty i krypto zostają w Yahoo. Gdy dostawca nie odpowie, agent sam wraca do Yahoo.
 

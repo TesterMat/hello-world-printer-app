@@ -137,7 +137,9 @@ def buy_alert(lv: dict, quotes: dict, state: dict, now: datetime) -> str:
     price = q["price"]
     lines = [f"🛒 TWÓJ POZIOM KUPNA: {t}",
              f"Kurs {price:.2f} USD, Twój poziom {lv['cena']:.2f} USD.",
-             "Notowania są opóźnione ok. 15 min - sprawdź aktualną cenę u brokera."]
+             (f"Cena na żywo: {q['source']}. Przed zleceniem i tak porównaj z ceną u brokera."
+              if "Yahoo" not in q.get("source", "Yahoo") else
+              "Notowania są opóźnione ok. 15 min - sprawdź aktualną cenę u brokera.")]
     ctx = []
     if q.get("change_pct") is not None:
         ctx.append(f"dziś {q['change_pct']:+.1f}%")
@@ -159,8 +161,8 @@ def buy_alert(lv: dict, quotes: dict, state: dict, now: datetime) -> str:
     return "\n".join(lines)
 
 
-def check(now: datetime, quotes: dict, state: dict) -> list[tuple[str, str]]:
-    """Zwraca listę (temat, treść) alertów: poziomy kupna i progi spadku od szczytu."""
+def check_levels(now: datetime, quotes: dict, state: dict) -> list[tuple[str, str]]:
+    """Alerty poziomów kupna. Bezpieczne do wołania z kilku wątków (cykl i ceny na żywo)."""
     out: list[tuple[str, str]] = []
     with _lock:
         levels, changed = load(), False
@@ -175,7 +177,12 @@ def check(now: datetime, quotes: dict, state: dict) -> list[tuple[str, str]]:
                 lv["armed"], changed = True, True
         if changed:
             save(levels)
+    return out
 
+
+def check(now: datetime, quotes: dict, state: dict) -> list[tuple[str, str]]:
+    """Zwraca listę (temat, treść) alertów: poziomy kupna i progi spadku od szczytu."""
+    out = check_levels(now, quotes, state)
     drops = state.setdefault("drops", {})
     for c in config.WATCHLIST:
         t = c["ticker"]

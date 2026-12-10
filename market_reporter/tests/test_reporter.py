@@ -304,3 +304,35 @@ def test_market_data_providers(monkeypatch):
     assert len(calls) == 1
     assert [r["d"] for r in providers.weekly("NVDA", get=get12)] == ["2026-11-30", "2026-12-07"]
     assert providers.parse_twelve_series({"status": "error", "message": "x"}) == []
+
+
+def test_live_prices_and_instant_buy_level(tmp_path, monkeypatch):
+    import json
+    from datetime import datetime, timezone
+
+    from market_reporter import config, live, plan
+
+    monkeypatch.setenv("RI_PLAN_FILE", str(tmp_path / "plan.json"))
+    monkeypatch.setenv("ALPACA_KEY_ID", "k")
+    monkeypatch.setenv("ALPACA_SECRET_KEY", "s")
+    assert live.enabled() and live.interval() == 1.0
+    monkeypatch.setenv("LIVE_INTERVAL_SEC", "0.1")
+    assert live.interval() == 1.0  # nie szybciej niż raz na sekundę
+    t = config.WATCHLIST[0]["ticker"]
+    plan.save([{"ticker": t, "cena": 110.0, "armed": True}])
+    prices = iter([120.0, 109.5, 109.0])
+    sent, now = [], datetime(2026, 12, 10, 15, 0, tzinfo=timezone.utc)
+
+    def fetch(tickers):
+        assert t in tickers
+        return {t: {"price": next(prices), "prev_close": 125.0, "as_of": "x", "source": "Alpaca (IEX, czas rzeczywisty)"}}
+
+    out = tmp_path / "data" / "live.json"
+    live.run(out, lambda: {"last_quotes": {"USDPLN=X": {"price": 4.0}}}, lambda s, x: sent.append((s, x)),
+             fetch=fetch, sleep=lambda s: None, clock=lambda: now, max_ticks=3)
+    doc = json.loads(out.read_text(encoding="utf-8"))
+    assert [p[1] for p in doc["tickers"][t]["points"]] == [120.0, 109.5, 109.0]
+    assert round(doc["tickers"][t]["change_pct"], 1) == -12.8
+    assert len(sent) == 1 and "109.50" in sent[0][1] and "Cena na żywo" in sent[0][1]  # jeden alert, nie co sekundę
+    monkeypatch.delenv("ALPACA_KEY_ID")
+    assert not live.enabled()

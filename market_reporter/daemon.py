@@ -56,6 +56,21 @@ def gap_note(last_iso: str | None, now: datetime, interval_min: int) -> str | No
             "Wydarzeń z tego czasu mogłem nie zauważyć.")
 
 
+def cached_state(path: Path):
+    """Zwraca funkcję czytającą stan z dysku tylko wtedy, gdy plik się zmienił (dla odczytów co sekundę)."""
+    box: dict = {"mtime": None, "state": {}}
+
+    def get() -> dict:
+        try:
+            m = path.stat().st_mtime
+        except OSError:
+            return box["state"]
+        if m != box["mtime"]:
+            box["mtime"], box["state"] = m, report.load_state(path)
+        return box["state"]
+    return get
+
+
 def serve(directory: Path, port: int) -> None:
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(directory))
     handler.log_message = lambda *a, **k: None  # type: ignore[method-assign]

@@ -16,7 +16,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import analysis, config, cycle, daemon, market, news, notify, report, scanner, telegram_bot
+from . import analysis, config, cycle, daemon, live, market, news, notify, report, scanner, telegram_bot
 
 log = logging.getLogger("market_reporter")
 DEFAULT_DATA = "site_data/data/latest.json"
@@ -98,9 +98,17 @@ def run_daemon_mode(args) -> int:
     def one(now: datetime, state: dict) -> dict:
         return cycle.run(now, state, send, data, force_scan=args.force)
 
+    def on_start(get_state) -> None:
+        if not args.dry_run:
+            telegram_bot.start(get_state)
+        if live.enabled():
+            live.start(data.with_name("live.json"), daemon.cached_state(Path(args.state).with_name("cycle_state.json")), send)
+        else:
+            log.info("Ceny na żywo wyłączone (potrzebne klucze Alpaca w .env) - notowania odświeżam co %d min.", args.interval)
+
     try:
         return daemon.loop(one, send, Path(args.state).with_name("cycle_state.json"), args.interval, args.max_cycles,
-                           on_start=None if args.dry_run else telegram_bot.start)
+                           on_start=on_start)
     except KeyboardInterrupt:
         log.info("Zatrzymano.")
         return 0
