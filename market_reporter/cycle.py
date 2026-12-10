@@ -74,7 +74,8 @@ def refresh_slow(state: dict, now: datetime, force: bool = False) -> None:
         state["companies"] = companies
         state["refreshed"]["companies"] = now.isoformat()
     if force or _stale(state, "calendar", now):
-        events, cal_status = calendar_events.fetch_calendar(now, [c["ticker"] for c in config.WATCHLIST])
+        events, cal_status = calendar_events.fetch_calendar(
+            now, list(dict.fromkeys([c["ticker"] for c in config.WATCHLIST] + world.stock_tickers())))
         status.update(cal_status)
         if events:
             state["calendar"] = events
@@ -97,6 +98,7 @@ def briefing_payload(now, quotes, state, news_by_section) -> dict:
                    for c in state.get("companies", [])],
         "newsy": {s: [{"tytul": i.title, "zrodlo": i.source, "czas": i.published} for i in items[:10]]
                   for s, items in news_by_section.items()},
+        "swiat_technologii": world.digest(state),
         "ostatnie_alerty": [a["text"][:500] for a in state.get("alerts", [])[:5]],
         "radar_wypowiedzi": [{k: s["analiza"][k] for k in ("kto", "nowa_informacja", "wartosc_czy_nastroje")}
                              for s in state.get("radar", {}).get("statements", [])[:8] if s["analiza"]["istotna"]],
@@ -119,6 +121,7 @@ def export(path: Path, now: datetime, quotes: dict, news_by_section: dict, state
         "briefings": state.get("briefings", []),
         "alerts": state.get("alerts", []),
         "world": state.get("world"),
+        "plan": plan.load(),
         "last_signal": state.get("scan", {}).get("last_signal"),
     }
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -145,7 +148,7 @@ def run(now: datetime, state: dict, deliver, data_path: Path, force_slot: str | 
 
     # 1b. plan kupna użytkownika i progi spadku od szczytu (działają całą dobę, bez AI)
     try:
-        world.update(now, state)
+        world.update(now, state, chart_dir=data_path.parent / "charts")
         for subject, text in plan.check(now, {**world.quotes(state), **quotes}, state):
             deliver(subject, text)
             state["alerts"] = ([{"time": now.isoformat(), "text": text, "signal": None}] + state.get("alerts", []))[:MAX_ALERTS]

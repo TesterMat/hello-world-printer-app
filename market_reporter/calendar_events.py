@@ -1,6 +1,7 @@
 """Kalendarz: posiedzenia FOMC (federalreserve.gov), publikacje BLS (ICS), wyniki spółek (yfinance)."""
 from __future__ import annotations
 
+import json
 import logging
 import re
 import urllib.request
@@ -121,21 +122,68 @@ def _ics_events(url: str, now: datetime) -> list[dict]:
     return events
 
 
-def _earnings(tickers: list[str]) -> list[dict]:
+def _earnings_one(t: str) -> list[dict]:
     import yfinance as yf
 
+    try:
+        cal = yf.Ticker(t).calendar or {}
+        dates = cal.get("Earnings Date") or []
+    except Exception as exc:
+        log.warning("Kalendarz wyników %s: %s", t, exc)
+        return []
+    return [{"date": f"{d.isoformat()}T22:00:00+01:00", "title": f"Wyniki kwartalne: {t}",
+             "type": "earnings", "source": "Yahoo Finance (potwierdź w Investor Relations)",
+             "url": f"https://finance.yahoo.com/quote/{t}", "confirmed": False, "ticker": t,
+             "note": "Dokładna godzina niepotwierdzona (zwykle przed otwarciem lub po zamknięciu)."} for d in dates[:1]]
+
+
+def _earnings(tickers: list[str]) -> list[dict]:
+    from concurrent.futures import ThreadPoolExecutor
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        return [e for got in pool.map(_earnings_one, tickers) for e in got]
+
+
+IPO_URL = "https://api.nasdaq.com/api/ipo/calendar?date={month}"
+IPO_PAGE = "https://www.nasdaq.com/market-activity/ipos"
+
+
+def parse_ipos(doc: dict) -> list[dict]:
+    """Nadchodzące debiuty z kalendarza Nasdaq (obejmuje też NYSE). Bez daty - pomijamy."""
+    rows = ((((doc or {}).get("data") or {}).get("upcoming") or {}).get("upcomingTable") or {}).get("rows") or []
     out = []
-    for t in tickers:
+    for r in rows:
         try:
-            cal = yf.Ticker(t).calendar or {}
-            dates = cal.get("Earnings Date") or []
-            for d in dates[:1]:
-                out.append({"date": f"{d.isoformat()}T22:00:00+01:00", "title": f"Wyniki kwartalne: {t}",
-                            "type": "earnings", "source": "Yahoo Finance (potwierdź w Investor Relations)",
-                            "url": f"https://finance.yahoo.com/quote/{t}", "confirmed": False,
-                            "note": "Dokładna godzina niepotwierdzona (zwykle przed otwarciem lub po zamknięciu)."})
-        except Exception as exc:
-            log.warning("Kalendarz wyników %s: %s", t, exc)
+            d = datetime.strptime((r.get("expectedPriceDate") or "").strip(), "%m/%d/%Y").date()
+        except ValueError:
+            continue
+        name, sym = (r.get("companyName") or "").strip(), (r.get("proposedTickerSymbol") or "").strip()
+        if not name:
+            continue
+        details = [f"giełda: {r['proposedExchange']}" if r.get("proposedExchange") else "",
+                   f"przedział ceny: {r['proposedSharePrice']} USD" if r.get("proposedSharePrice") else "",
+                   f"liczba akcji: {r['sharesOffered']}" if r.get("sharesOffered") else "",
+                   f"wartość oferty: {r['dollarValueOfSharesOffered']}" if r.get("dollarValueOfSharesOffered") else ""]
+        out.append({"date": f"{d.isoformat()}T15:30:00+01:00", "title": f"Debiut giełdowy (IPO): {name}" + (f" ({sym})" if sym else ""),
+                    "type": "ipo", "source": "Nasdaq IPO Calendar", "url": IPO_PAGE, "confirmed": False,
+                    "note": "Termin oczekiwany - debiuty często są przesuwane lub odwoływane. "
+                            + "; ".join(x for x in details if x) + ". Kalendarz obejmuje wszystkie branże, nie tylko technologię."})
+    return out
+
+
+def _ipos(now: datetime, get=None) -> list[dict]:
+    def default_get(url: str) -> dict:
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json"})
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    get = get or default_get
+    nxt = (now.replace(day=1) + timedelta(days=32)).replace(day=1)
+    out, seen = [], set()
+    for m in (now, nxt):
+        for e in parse_ipos(get(IPO_URL.format(month=m.strftime("%Y-%m")))):
+            if e["title"] not in seen:
+                seen.add(e["title"])
+                out.append(e)
     return out
 
 
@@ -143,7 +191,8 @@ def fetch_calendar(now: datetime, tickers: list[str]) -> tuple[list[dict], dict]
     events, status = [], {}
     for name, fn in (("Federal Reserve (FOMC)", lambda: _fomc(now)),
                      ("BLS (CPI, PPI, rynek pracy)", lambda: _ics_events("https://www.bls.gov/schedule/news_release/bls.ics", now)),
-                     ("Wyniki spółek (Yahoo)", lambda: _earnings(tickers))):
+                     ("Wyniki spółek (Yahoo)", lambda: _earnings(tickers)),
+                     ("Debiuty giełdowe - IPO (Nasdaq)", lambda: _ipos(now))):
         try:
             got = fn()
             events += got

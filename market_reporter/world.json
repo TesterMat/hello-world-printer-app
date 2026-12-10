@@ -1,437 +1,774 @@
 {
- "_opis": "Spółki technologiczne z różnych krajów do widoku 'Świat'. Symbole w formacie Yahoo Finance (końcówka = giełda). Ceny w walucie lokalnej. Listę możesz dowolnie zmieniać; symbol bez danych jest pomijany i wypisywany w logu.",
+ "_opis": "Spółki technologiczne i fundusze ETF do widoku 'Świat'. Symbole w formacie Yahoo Finance (końcówka = giełda). Ceny w walucie lokalnej. Listę możesz dowolnie zmieniać; symbol bez danych jest pomijany i wypisywany w panelu. 'type': 'etf' oznacza fundusz.",
  "companies": [
   {
-   "ticker": "AAPL",
-   "name": "Apple",
+   "ticker": "ANT",
+   "name": "Anthropic",
    "country": "USA",
-   "region": "Ameryka Północna"
+   "region": "Ameryka Północna",
+   "sector": "AI i platformy"
   },
   {
    "ticker": "MSFT",
    "name": "Microsoft",
    "country": "USA",
-   "region": "Ameryka Północna"
-  },
-  {
-   "ticker": "NVDA",
-   "name": "Nvidia",
-   "country": "USA",
-   "region": "Ameryka Północna"
+   "region": "Ameryka Północna",
+   "sector": "AI i platformy"
   },
   {
    "ticker": "GOOGL",
    "name": "Alphabet",
    "country": "USA",
-   "region": "Ameryka Północna"
+   "region": "Ameryka Północna",
+   "sector": "AI i platformy"
   },
   {
    "ticker": "AMZN",
    "name": "Amazon",
    "country": "USA",
-   "region": "Ameryka Północna"
+   "region": "Ameryka Północna",
+   "sector": "AI i platformy"
   },
   {
    "ticker": "META",
    "name": "Meta",
    "country": "USA",
-   "region": "Ameryka Północna"
+   "region": "Ameryka Północna",
+   "sector": "AI i platformy"
   },
   {
-   "ticker": "ANT",
-   "name": "Anthropic",
+   "ticker": "AAPL",
+   "name": "Apple",
    "country": "USA",
-   "region": "Ameryka Północna"
-  },
-  {
-   "ticker": "TSLA",
-   "name": "Tesla",
-   "country": "USA",
-   "region": "Ameryka Północna"
-  },
-  {
-   "ticker": "AVGO",
-   "name": "Broadcom",
-   "country": "USA",
-   "region": "Ameryka Północna"
-  },
-  {
-   "ticker": "ORCL",
-   "name": "Oracle",
-   "country": "USA",
-   "region": "Ameryka Północna"
-  },
-  {
-   "ticker": "AMD",
-   "name": "AMD",
-   "country": "USA",
-   "region": "Ameryka Północna"
-  },
-  {
-   "ticker": "INTC",
-   "name": "Intel",
-   "country": "USA",
-   "region": "Ameryka Północna"
-  },
-  {
-   "ticker": "QCOM",
-   "name": "Qualcomm",
-   "country": "USA",
-   "region": "Ameryka Północna"
-  },
-  {
-   "ticker": "MU",
-   "name": "Micron",
-   "country": "USA",
-   "region": "Ameryka Północna"
-  },
-  {
-   "ticker": "AMAT",
-   "name": "Applied Materials",
-   "country": "USA",
-   "region": "Ameryka Północna"
-  },
-  {
-   "ticker": "LRCX",
-   "name": "Lam Research",
-   "country": "USA",
-   "region": "Ameryka Północna"
-  },
-  {
-   "ticker": "KLAC",
-   "name": "KLA",
-   "country": "USA",
-   "region": "Ameryka Północna"
-  },
-  {
-   "ticker": "CRM",
-   "name": "Salesforce",
-   "country": "USA",
-   "region": "Ameryka Północna"
-  },
-  {
-   "ticker": "ADBE",
-   "name": "Adobe",
-   "country": "USA",
-   "region": "Ameryka Północna"
-  },
-  {
-   "ticker": "NOW",
-   "name": "ServiceNow",
-   "country": "USA",
-   "region": "Ameryka Północna"
+   "region": "Ameryka Północna",
+   "sector": "AI i platformy"
   },
   {
    "ticker": "PLTR",
    "name": "Palantir",
    "country": "USA",
-   "region": "Ameryka Północna"
+   "region": "Ameryka Północna",
+   "sector": "AI i platformy"
   },
   {
-   "ticker": "SNOW",
-   "name": "Snowflake",
+   "ticker": "TSLA",
+   "name": "Tesla",
    "country": "USA",
-   "region": "Ameryka Północna"
-  },
-  {
-   "ticker": "IBM",
-   "name": "IBM",
-   "country": "USA",
-   "region": "Ameryka Północna"
-  },
-  {
-   "ticker": "CSCO",
-   "name": "Cisco",
-   "country": "USA",
-   "region": "Ameryka Północna"
-  },
-  {
-   "ticker": "ANET",
-   "name": "Arista Networks",
-   "country": "USA",
-   "region": "Ameryka Północna"
-  },
-  {
-   "ticker": "DELL",
-   "name": "Dell",
-   "country": "USA",
-   "region": "Ameryka Północna"
-  },
-  {
-   "ticker": "NFLX",
-   "name": "Netflix",
-   "country": "USA",
-   "region": "Ameryka Północna"
-  },
-  {
-   "ticker": "SHOP",
-   "name": "Shopify",
-   "country": "Kanada",
-   "region": "Ameryka Północna"
-  },
-  {
-   "ticker": "ASML.AS",
-   "name": "ASML",
-   "country": "Holandia",
-   "region": "Europa"
-  },
-  {
-   "ticker": "ASM.AS",
-   "name": "ASM International",
-   "country": "Holandia",
-   "region": "Europa"
-  },
-  {
-   "ticker": "BESI.AS",
-   "name": "BE Semiconductor",
-   "country": "Holandia",
-   "region": "Europa"
-  },
-  {
-   "ticker": "ADYEN.AS",
-   "name": "Adyen",
-   "country": "Holandia",
-   "region": "Europa"
-  },
-  {
-   "ticker": "SAP.DE",
-   "name": "SAP",
-   "country": "Niemcy",
-   "region": "Europa"
-  },
-  {
-   "ticker": "IFX.DE",
-   "name": "Infineon",
-   "country": "Niemcy",
-   "region": "Europa"
-  },
-  {
-   "ticker": "STMPA.PA",
-   "name": "STMicroelectronics",
-   "country": "Francja/Włochy",
-   "region": "Europa"
-  },
-  {
-   "ticker": "DSY.PA",
-   "name": "Dassault Systèmes",
-   "country": "Francja",
-   "region": "Europa"
-  },
-  {
-   "ticker": "CAP.PA",
-   "name": "Capgemini",
-   "country": "Francja",
-   "region": "Europa"
-  },
-  {
-   "ticker": "ARM",
-   "name": "Arm Holdings",
-   "country": "Wielka Brytania",
-   "region": "Europa"
-  },
-  {
-   "ticker": "NOKIA.HE",
-   "name": "Nokia",
-   "country": "Finlandia",
-   "region": "Europa"
-  },
-  {
-   "ticker": "ERIC-B.ST",
-   "name": "Ericsson",
-   "country": "Szwecja",
-   "region": "Europa"
-  },
-  {
-   "ticker": "SPOT",
-   "name": "Spotify",
-   "country": "Szwecja",
-   "region": "Europa"
-  },
-  {
-   "ticker": "CDR.WA",
-   "name": "CD Projekt",
-   "country": "Polska",
-   "region": "Europa"
-  },
-  {
-   "ticker": "2330.TW",
-   "name": "TSMC",
-   "country": "Tajwan",
-   "region": "Azja"
-  },
-  {
-   "ticker": "2317.TW",
-   "name": "Hon Hai (Foxconn)",
-   "country": "Tajwan",
-   "region": "Azja"
-  },
-  {
-   "ticker": "2454.TW",
-   "name": "MediaTek",
-   "country": "Tajwan",
-   "region": "Azja"
-  },
-  {
-   "ticker": "005930.KS",
-   "name": "Samsung Electronics",
-   "country": "Korea Płd.",
-   "region": "Azja"
-  },
-  {
-   "ticker": "000660.KS",
-   "name": "SK Hynix",
-   "country": "Korea Płd.",
-   "region": "Azja"
-  },
-  {
-   "ticker": "035420.KS",
-   "name": "Naver",
-   "country": "Korea Płd.",
-   "region": "Azja"
-  },
-  {
-   "ticker": "6758.T",
-   "name": "Sony",
-   "country": "Japonia",
-   "region": "Azja"
-  },
-  {
-   "ticker": "9984.T",
-   "name": "SoftBank Group",
-   "country": "Japonia",
-   "region": "Azja"
-  },
-  {
-   "ticker": "8035.T",
-   "name": "Tokyo Electron",
-   "country": "Japonia",
-   "region": "Azja"
-  },
-  {
-   "ticker": "6857.T",
-   "name": "Advantest",
-   "country": "Japonia",
-   "region": "Azja"
-  },
-  {
-   "ticker": "6861.T",
-   "name": "Keyence",
-   "country": "Japonia",
-   "region": "Azja"
-  },
-  {
-   "ticker": "7974.T",
-   "name": "Nintendo",
-   "country": "Japonia",
-   "region": "Azja"
+   "region": "Ameryka Północna",
+   "sector": "AI i platformy"
   },
   {
    "ticker": "0700.HK",
    "name": "Tencent",
    "country": "Chiny",
-   "region": "Azja"
+   "region": "Azja",
+   "sector": "AI i platformy"
   },
   {
    "ticker": "9988.HK",
    "name": "Alibaba",
    "country": "Chiny",
-   "region": "Azja"
-  },
-  {
-   "ticker": "3690.HK",
-   "name": "Meituan",
-   "country": "Chiny",
-   "region": "Azja"
-  },
-  {
-   "ticker": "1810.HK",
-   "name": "Xiaomi",
-   "country": "Chiny",
-   "region": "Azja"
-  },
-  {
-   "ticker": "0981.HK",
-   "name": "SMIC",
-   "country": "Chiny",
-   "region": "Azja"
+   "region": "Azja",
+   "sector": "AI i platformy"
   },
   {
    "ticker": "9888.HK",
    "name": "Baidu",
    "country": "Chiny",
-   "region": "Azja"
+   "region": "Azja",
+   "sector": "AI i platformy"
   },
   {
-   "ticker": "INFY.NS",
-   "name": "Infosys",
-   "country": "Indie",
-   "region": "Azja"
+   "ticker": "9984.T",
+   "name": "SoftBank Group",
+   "country": "Japonia",
+   "region": "Azja",
+   "sector": "AI i platformy"
   },
   {
-   "ticker": "TCS.NS",
-   "name": "Tata Consultancy Services",
-   "country": "Indie",
-   "region": "Azja"
+   "ticker": "035420.KS",
+   "name": "Naver",
+   "country": "Korea Płd.",
+   "region": "Azja",
+   "sector": "AI i platformy"
   },
   {
-   "ticker": "SE",
-   "name": "Sea Limited",
-   "country": "Singapur",
-   "region": "Azja"
+   "ticker": "NVDA",
+   "name": "Nvidia",
+   "country": "USA",
+   "region": "Ameryka Północna",
+   "sector": "Półprzewodniki"
   },
   {
-   "ticker": "GRAB",
-   "name": "Grab",
-   "country": "Singapur",
-   "region": "Azja"
+   "ticker": "AMD",
+   "name": "AMD",
+   "country": "USA",
+   "region": "Ameryka Północna",
+   "sector": "Półprzewodniki"
   },
   {
-   "ticker": "MELI",
-   "name": "MercadoLibre",
-   "country": "Argentyna/Urugwaj",
-   "region": "Reszta świata"
+   "ticker": "AVGO",
+   "name": "Broadcom",
+   "country": "USA",
+   "region": "Ameryka Północna",
+   "sector": "Półprzewodniki"
   },
   {
-   "ticker": "NU",
-   "name": "Nu Holdings",
-   "country": "Brazylia",
-   "region": "Reszta świata"
+   "ticker": "INTC",
+   "name": "Intel",
+   "country": "USA",
+   "region": "Ameryka Północna",
+   "sector": "Półprzewodniki"
   },
   {
-   "ticker": "WTC.AX",
-   "name": "WiseTech Global",
-   "country": "Australia",
-   "region": "Reszta świata"
+   "ticker": "QCOM",
+   "name": "Qualcomm",
+   "country": "USA",
+   "region": "Ameryka Północna",
+   "sector": "Półprzewodniki"
   },
   {
-   "ticker": "XRO.AX",
-   "name": "Xero",
-   "country": "Nowa Zelandia/Australia",
-   "region": "Reszta świata"
+   "ticker": "MU",
+   "name": "Micron",
+   "country": "USA",
+   "region": "Ameryka Północna",
+   "sector": "Półprzewodniki"
+  },
+  {
+   "ticker": "MRVL",
+   "name": "Marvell",
+   "country": "USA",
+   "region": "Ameryka Północna",
+   "sector": "Półprzewodniki"
+  },
+  {
+   "ticker": "ARM",
+   "name": "Arm Holdings",
+   "country": "Wielka Brytania",
+   "region": "Europa",
+   "sector": "Półprzewodniki"
+  },
+  {
+   "ticker": "2330.TW",
+   "name": "TSMC",
+   "country": "Tajwan",
+   "region": "Azja",
+   "sector": "Półprzewodniki"
+  },
+  {
+   "ticker": "2454.TW",
+   "name": "MediaTek",
+   "country": "Tajwan",
+   "region": "Azja",
+   "sector": "Półprzewodniki"
+  },
+  {
+   "ticker": "005930.KS",
+   "name": "Samsung Electronics",
+   "country": "Korea Płd.",
+   "region": "Azja",
+   "sector": "Półprzewodniki"
+  },
+  {
+   "ticker": "000660.KS",
+   "name": "SK Hynix",
+   "country": "Korea Płd.",
+   "region": "Azja",
+   "sector": "Półprzewodniki"
+  },
+  {
+   "ticker": "0981.HK",
+   "name": "SMIC",
+   "country": "Chiny",
+   "region": "Azja",
+   "sector": "Półprzewodniki"
+  },
+  {
+   "ticker": "TXN",
+   "name": "Texas Instruments",
+   "country": "USA",
+   "region": "Ameryka Północna",
+   "sector": "Mikrokontrolery i układy analogowe"
+  },
+  {
+   "ticker": "ADI",
+   "name": "Analog Devices",
+   "country": "USA",
+   "region": "Ameryka Północna",
+   "sector": "Mikrokontrolery i układy analogowe"
+  },
+  {
+   "ticker": "MCHP",
+   "name": "Microchip Technology",
+   "country": "USA",
+   "region": "Ameryka Północna",
+   "sector": "Mikrokontrolery i układy analogowe"
+  },
+  {
+   "ticker": "NXPI",
+   "name": "NXP Semiconductors",
+   "country": "Holandia",
+   "region": "Europa",
+   "sector": "Mikrokontrolery i układy analogowe"
+  },
+  {
+   "ticker": "ON",
+   "name": "onsemi",
+   "country": "USA",
+   "region": "Ameryka Północna",
+   "sector": "Mikrokontrolery i układy analogowe"
+  },
+  {
+   "ticker": "IFX.DE",
+   "name": "Infineon",
+   "country": "Niemcy",
+   "region": "Europa",
+   "sector": "Mikrokontrolery i układy analogowe"
+  },
+  {
+   "ticker": "STMPA.PA",
+   "name": "STMicroelectronics",
+   "country": "Francja/Włochy",
+   "region": "Europa",
+   "sector": "Mikrokontrolery i układy analogowe"
+  },
+  {
+   "ticker": "6723.T",
+   "name": "Renesas",
+   "country": "Japonia",
+   "region": "Azja",
+   "sector": "Mikrokontrolery i układy analogowe"
+  },
+  {
+   "ticker": "ASML.AS",
+   "name": "ASML",
+   "country": "Holandia",
+   "region": "Europa",
+   "sector": "Maszyny do produkcji chipów"
+  },
+  {
+   "ticker": "ASM.AS",
+   "name": "ASM International",
+   "country": "Holandia",
+   "region": "Europa",
+   "sector": "Maszyny do produkcji chipów"
+  },
+  {
+   "ticker": "BESI.AS",
+   "name": "BE Semiconductor",
+   "country": "Holandia",
+   "region": "Europa",
+   "sector": "Maszyny do produkcji chipów"
+  },
+  {
+   "ticker": "AMAT",
+   "name": "Applied Materials",
+   "country": "USA",
+   "region": "Ameryka Północna",
+   "sector": "Maszyny do produkcji chipów"
+  },
+  {
+   "ticker": "LRCX",
+   "name": "Lam Research",
+   "country": "USA",
+   "region": "Ameryka Północna",
+   "sector": "Maszyny do produkcji chipów"
+  },
+  {
+   "ticker": "KLAC",
+   "name": "KLA",
+   "country": "USA",
+   "region": "Ameryka Północna",
+   "sector": "Maszyny do produkcji chipów"
+  },
+  {
+   "ticker": "8035.T",
+   "name": "Tokyo Electron",
+   "country": "Japonia",
+   "region": "Azja",
+   "sector": "Maszyny do produkcji chipów"
+  },
+  {
+   "ticker": "6857.T",
+   "name": "Advantest",
+   "country": "Japonia",
+   "region": "Azja",
+   "sector": "Maszyny do produkcji chipów"
+  },
+  {
+   "ticker": "CRWD",
+   "name": "CrowdStrike",
+   "country": "USA",
+   "region": "Ameryka Północna",
+   "sector": "Cyberbezpieczeństwo"
+  },
+  {
+   "ticker": "PANW",
+   "name": "Palo Alto Networks",
+   "country": "USA",
+   "region": "Ameryka Północna",
+   "sector": "Cyberbezpieczeństwo"
+  },
+  {
+   "ticker": "FTNT",
+   "name": "Fortinet",
+   "country": "USA",
+   "region": "Ameryka Północna",
+   "sector": "Cyberbezpieczeństwo"
+  },
+  {
+   "ticker": "ZS",
+   "name": "Zscaler",
+   "country": "USA",
+   "region": "Ameryka Północna",
+   "sector": "Cyberbezpieczeństwo"
+  },
+  {
+   "ticker": "NET",
+   "name": "Cloudflare",
+   "country": "USA",
+   "region": "Ameryka Północna",
+   "sector": "Cyberbezpieczeństwo"
+  },
+  {
+   "ticker": "OKTA",
+   "name": "Okta",
+   "country": "USA",
+   "region": "Ameryka Północna",
+   "sector": "Cyberbezpieczeństwo"
+  },
+  {
+   "ticker": "S",
+   "name": "SentinelOne",
+   "country": "USA",
+   "region": "Ameryka Północna",
+   "sector": "Cyberbezpieczeństwo"
   },
   {
    "ticker": "CHKP",
    "name": "Check Point",
    "country": "Izrael",
-   "region": "Reszta świata"
+   "region": "Reszta świata",
+   "sector": "Cyberbezpieczeństwo"
+  },
+  {
+   "ticker": "CYBR",
+   "name": "CyberArk",
+   "country": "Izrael",
+   "region": "Reszta świata",
+   "sector": "Cyberbezpieczeństwo"
+  },
+  {
+   "ticker": "4704.T",
+   "name": "Trend Micro",
+   "country": "Japonia",
+   "region": "Azja",
+   "sector": "Cyberbezpieczeństwo"
+  },
+  {
+   "ticker": "ORCL",
+   "name": "Oracle",
+   "country": "USA",
+   "region": "Ameryka Północna",
+   "sector": "Oprogramowanie i chmura"
+  },
+  {
+   "ticker": "CRM",
+   "name": "Salesforce",
+   "country": "USA",
+   "region": "Ameryka Północna",
+   "sector": "Oprogramowanie i chmura"
+  },
+  {
+   "ticker": "ADBE",
+   "name": "Adobe",
+   "country": "USA",
+   "region": "Ameryka Północna",
+   "sector": "Oprogramowanie i chmura"
+  },
+  {
+   "ticker": "NOW",
+   "name": "ServiceNow",
+   "country": "USA",
+   "region": "Ameryka Północna",
+   "sector": "Oprogramowanie i chmura"
+  },
+  {
+   "ticker": "SNOW",
+   "name": "Snowflake",
+   "country": "USA",
+   "region": "Ameryka Północna",
+   "sector": "Oprogramowanie i chmura"
+  },
+  {
+   "ticker": "IBM",
+   "name": "IBM",
+   "country": "USA",
+   "region": "Ameryka Północna",
+   "sector": "Oprogramowanie i chmura"
+  },
+  {
+   "ticker": "SAP.DE",
+   "name": "SAP",
+   "country": "Niemcy",
+   "region": "Europa",
+   "sector": "Oprogramowanie i chmura"
+  },
+  {
+   "ticker": "DSY.PA",
+   "name": "Dassault Systèmes",
+   "country": "Francja",
+   "region": "Europa",
+   "sector": "Oprogramowanie i chmura"
+  },
+  {
+   "ticker": "CAP.PA",
+   "name": "Capgemini",
+   "country": "Francja",
+   "region": "Europa",
+   "sector": "Oprogramowanie i chmura"
+  },
+  {
+   "ticker": "INFY.NS",
+   "name": "Infosys",
+   "country": "Indie",
+   "region": "Azja",
+   "sector": "Oprogramowanie i chmura"
+  },
+  {
+   "ticker": "TCS.NS",
+   "name": "Tata Consultancy Services",
+   "country": "Indie",
+   "region": "Azja",
+   "sector": "Oprogramowanie i chmura"
+  },
+  {
+   "ticker": "WTC.AX",
+   "name": "WiseTech Global",
+   "country": "Australia",
+   "region": "Reszta świata",
+   "sector": "Oprogramowanie i chmura"
+  },
+  {
+   "ticker": "XRO.AX",
+   "name": "Xero",
+   "country": "Nowa Zelandia/Australia",
+   "region": "Reszta świata",
+   "sector": "Oprogramowanie i chmura"
   },
   {
    "ticker": "NICE",
    "name": "NICE",
    "country": "Izrael",
-   "region": "Reszta świata"
+   "region": "Reszta świata",
+   "sector": "Oprogramowanie i chmura"
   },
   {
    "ticker": "MNDY",
    "name": "monday.com",
    "country": "Izrael",
-   "region": "Reszta świata"
+   "region": "Reszta świata",
+   "sector": "Oprogramowanie i chmura"
+  },
+  {
+   "ticker": "NFLX",
+   "name": "Netflix",
+   "country": "USA",
+   "region": "Ameryka Północna",
+   "sector": "Internet i e-handel"
+  },
+  {
+   "ticker": "SHOP",
+   "name": "Shopify",
+   "country": "Kanada",
+   "region": "Ameryka Północna",
+   "sector": "Internet i e-handel"
+  },
+  {
+   "ticker": "SPOT",
+   "name": "Spotify",
+   "country": "Szwecja",
+   "region": "Europa",
+   "sector": "Internet i e-handel"
+  },
+  {
+   "ticker": "3690.HK",
+   "name": "Meituan",
+   "country": "Chiny",
+   "region": "Azja",
+   "sector": "Internet i e-handel"
+  },
+  {
+   "ticker": "SE",
+   "name": "Sea Limited",
+   "country": "Singapur",
+   "region": "Azja",
+   "sector": "Internet i e-handel"
+  },
+  {
+   "ticker": "GRAB",
+   "name": "Grab",
+   "country": "Singapur",
+   "region": "Azja",
+   "sector": "Internet i e-handel"
+  },
+  {
+   "ticker": "MELI",
+   "name": "MercadoLibre",
+   "country": "Argentyna/Urugwaj",
+   "region": "Reszta świata",
+   "sector": "Internet i e-handel"
   },
   {
    "ticker": "NPN.JO",
    "name": "Naspers",
    "country": "RPA",
-   "region": "Reszta świata"
+   "region": "Reszta świata",
+   "sector": "Internet i e-handel"
+  },
+  {
+   "ticker": "CSCO",
+   "name": "Cisco",
+   "country": "USA",
+   "region": "Ameryka Północna",
+   "sector": "Sprzęt i sieci"
+  },
+  {
+   "ticker": "ANET",
+   "name": "Arista Networks",
+   "country": "USA",
+   "region": "Ameryka Północna",
+   "sector": "Sprzęt i sieci"
+  },
+  {
+   "ticker": "DELL",
+   "name": "Dell",
+   "country": "USA",
+   "region": "Ameryka Północna",
+   "sector": "Sprzęt i sieci"
+  },
+  {
+   "ticker": "NOKIA.HE",
+   "name": "Nokia",
+   "country": "Finlandia",
+   "region": "Europa",
+   "sector": "Sprzęt i sieci"
+  },
+  {
+   "ticker": "ERIC-B.ST",
+   "name": "Ericsson",
+   "country": "Szwecja",
+   "region": "Europa",
+   "sector": "Sprzęt i sieci"
+  },
+  {
+   "ticker": "2317.TW",
+   "name": "Hon Hai (Foxconn)",
+   "country": "Tajwan",
+   "region": "Azja",
+   "sector": "Sprzęt i sieci"
+  },
+  {
+   "ticker": "1810.HK",
+   "name": "Xiaomi",
+   "country": "Chiny",
+   "region": "Azja",
+   "sector": "Sprzęt i sieci"
+  },
+  {
+   "ticker": "6861.T",
+   "name": "Keyence",
+   "country": "Japonia",
+   "region": "Azja",
+   "sector": "Sprzęt i sieci"
+  },
+  {
+   "ticker": "6758.T",
+   "name": "Sony",
+   "country": "Japonia",
+   "region": "Azja",
+   "sector": "Gry i rozrywka"
+  },
+  {
+   "ticker": "7974.T",
+   "name": "Nintendo",
+   "country": "Japonia",
+   "region": "Azja",
+   "sector": "Gry i rozrywka"
+  },
+  {
+   "ticker": "CDR.WA",
+   "name": "CD Projekt",
+   "country": "Polska",
+   "region": "Europa",
+   "sector": "Gry i rozrywka"
+  },
+  {
+   "ticker": "ADYEN.AS",
+   "name": "Adyen",
+   "country": "Holandia",
+   "region": "Europa",
+   "sector": "Fintech"
+  },
+  {
+   "ticker": "NU",
+   "name": "Nu Holdings",
+   "country": "Brazylia",
+   "region": "Reszta świata",
+   "sector": "Fintech"
+  },
+  {
+   "ticker": "SMH",
+   "name": "VanEck Semiconductor",
+   "country": "USA",
+   "region": "ETF",
+   "sector": "ETF",
+   "type": "etf",
+   "theme": "półprzewodniki"
+  },
+  {
+   "ticker": "SOXX",
+   "name": "iShares Semiconductor",
+   "country": "USA",
+   "region": "ETF",
+   "sector": "ETF",
+   "type": "etf",
+   "theme": "półprzewodniki"
+  },
+  {
+   "ticker": "QQQ",
+   "name": "Invesco QQQ (Nasdaq-100)",
+   "country": "USA",
+   "region": "ETF",
+   "sector": "ETF",
+   "type": "etf",
+   "theme": "duże spółki technologiczne"
+  },
+  {
+   "ticker": "VGT",
+   "name": "Vanguard Information Technology",
+   "country": "USA",
+   "region": "ETF",
+   "sector": "ETF",
+   "type": "etf",
+   "theme": "sektor IT"
+  },
+  {
+   "ticker": "XLK",
+   "name": "Technology Select Sector SPDR",
+   "country": "USA",
+   "region": "ETF",
+   "sector": "ETF",
+   "type": "etf",
+   "theme": "sektor IT"
+  },
+  {
+   "ticker": "IGV",
+   "name": "iShares Expanded Tech-Software",
+   "country": "USA",
+   "region": "ETF",
+   "sector": "ETF",
+   "type": "etf",
+   "theme": "oprogramowanie"
+  },
+  {
+   "ticker": "CIBR",
+   "name": "First Trust Nasdaq Cybersecurity",
+   "country": "USA",
+   "region": "ETF",
+   "sector": "ETF",
+   "type": "etf",
+   "theme": "cyberbezpieczeństwo"
+  },
+  {
+   "ticker": "HACK",
+   "name": "Amplify Cybersecurity",
+   "country": "USA",
+   "region": "ETF",
+   "sector": "ETF",
+   "type": "etf",
+   "theme": "cyberbezpieczeństwo"
+  },
+  {
+   "ticker": "BUG",
+   "name": "Global X Cybersecurity",
+   "country": "USA",
+   "region": "ETF",
+   "sector": "ETF",
+   "type": "etf",
+   "theme": "cyberbezpieczeństwo"
+  },
+  {
+   "ticker": "BOTZ",
+   "name": "Global X Robotics & AI",
+   "country": "USA",
+   "region": "ETF",
+   "sector": "ETF",
+   "type": "etf",
+   "theme": "AI i robotyka"
+  },
+  {
+   "ticker": "AIQ",
+   "name": "Global X AI & Technology",
+   "country": "USA",
+   "region": "ETF",
+   "sector": "ETF",
+   "type": "etf",
+   "theme": "AI"
+  },
+  {
+   "ticker": "IPO",
+   "name": "Renaissance IPO ETF",
+   "country": "USA",
+   "region": "ETF",
+   "sector": "ETF",
+   "type": "etf",
+   "theme": "świeże debiuty giełdowe"
+  },
+  {
+   "ticker": "SXRV.DE",
+   "name": "iShares Nasdaq 100 UCITS",
+   "country": "UE (UCITS)",
+   "region": "ETF",
+   "sector": "ETF",
+   "type": "etf",
+   "theme": "duże spółki technologiczne"
+  },
+  {
+   "ticker": "QDVE.DE",
+   "name": "iShares S&P 500 Information Technology UCITS",
+   "country": "UE (UCITS)",
+   "region": "ETF",
+   "sector": "ETF",
+   "type": "etf",
+   "theme": "sektor IT"
+  },
+  {
+   "ticker": "VVSM.DE",
+   "name": "VanEck Semiconductor UCITS",
+   "country": "UE (UCITS)",
+   "region": "ETF",
+   "sector": "ETF",
+   "type": "etf",
+   "theme": "półprzewodniki"
+  },
+  {
+   "ticker": "USPY.DE",
+   "name": "L&G Cyber Security UCITS",
+   "country": "UE (UCITS)",
+   "region": "ETF",
+   "sector": "ETF",
+   "type": "etf",
+   "theme": "cyberbezpieczeństwo"
+  },
+  {
+   "ticker": "XAIX.DE",
+   "name": "Xtrackers AI & Big Data UCITS",
+   "country": "UE (UCITS)",
+   "region": "ETF",
+   "sector": "ETF",
+   "type": "etf",
+   "theme": "AI"
   }
  ]
 }

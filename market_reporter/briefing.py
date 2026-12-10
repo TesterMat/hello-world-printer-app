@@ -23,6 +23,9 @@ Twarde zasady:
 - Odblokowanie akcji (lock-up) to nie emisja nowych akcji i nie oznacza automatycznej sprzedaży.
   Wejście do indeksu nie gwarantuje wzrostu.
 - Nie wydawaj poleceń kupna/sprzedaży; nie obiecuj zysków. Podawaj scenariusze i ryzyka.
+- W polu "sektor_i_dolar" opisz też dane z "swiat_technologii", jeśli są: które branże (półprzewodniki,
+  cyberbezpieczeństwo itd.) i regiony rosły lub spadały, największe ruchy spółek, fundusze ETF. To dane opóźnione.
+- W kalendarzu zwróć uwagę na wyniki kwartalne spółek i debiuty giełdowe (IPO); terminy IPO są niepotwierdzone.
 - Czasy podawaj w czasie polskim."""
 
 SCHEMA = {

@@ -80,15 +80,30 @@ Z Twelve Data tryb na żywo nie działa (limit 8 zapytań na minutę).
 Ceny i limity dostawców się zmieniają – sprawdź aktualny cennik na ich stronach przed założeniem konta.
 Indeksy, kontrakty, waluty i krypto zostają w Yahoo. Gdy dostawca nie odpowie, agent sam wraca do Yahoo.
 
-## Świat technologii (spółki z innych krajów)
+## Świat technologii, wykresy, fundusze, debiuty
 
-Zakładka „Świat” w panelu pokazuje ok. 70 spółek technologicznych z Ameryki, Europy, Azji i reszty
-świata: kurs w walucie lokalnej, zmianę dzienną i miesięczną oraz odległość od szczytu z 12 miesięcy.
-Dane są z Yahoo Finance (darmowe, opóźnione), odświeżane co 30 minut – bez żadnego klucza.
+Bez żadnego klucza (Yahoo Finance: darmowe, opóźnione, odświeżane co 30 minut):
 
-- Listę spółek zmieniasz w pliku `market_reporter/world.json` (symbole w formacie Yahoo, np. `SAP.DE`, `2330.TW`).
-- Poziom kupna działa też dla nich: `/kup SAP.DE 180` (cena w walucie giełdy).
-- Symbol, dla którego nie ma danych, jest pomijany i wypisany na dole zakładki.
+- **Zakładka „Świat”** – ok. 90 spółek technologicznych z Ameryki, Europy, Azji i reszty świata, pogrupowanych
+  w branże: AI, półprzewodniki, mikrokontrolery, maszyny do produkcji chipów, cyberbezpieczeństwo,
+  oprogramowanie, internet, sprzęt, gry, fintech. Kurs w walucie lokalnej, zmiana dzienna i miesięczna,
+  odległość od szczytu z 12 miesięcy, średnie dla regionów i branż.
+- **Fundusze ETF pod lupą** – fundusze technologiczne ze zwrotem za miesiąc, kwartał i rok. Fundusze z USA
+  zwykle nie są dostępne dla inwestora indywidualnego z UE; na liście są też odpowiedniki UCITS.
+- **Zakładka „Wykres”** – wykres świecowy (jak u brokera): świece dzienne z 2 lat, wolumen, średnie z 20, 50
+  i 200 sesji, zakresy 1M–2L, przesuwanie i powiększanie, linia Twojego poziomu kupna oraz – z kluczami
+  Alpaca – linia ceny na żywo.
+- **Kalendarz** – oprócz Fed i danych makro: terminy wyników kwartalnych wszystkich spółek z listy oraz
+  nadchodzące debiuty giełdowe (IPO) z kalendarza Nasdaq. Terminy IPO są oczekiwane, nie pewne.
+- **Odprawy** (08:00, 13:00, 15:15, 16:00, 22:15) dostają skrót całego sektora: branże, największe ruchy, fundusze.
+
+Listę spółek i funduszy zmieniasz w `market_reporter/world.json` (symbole w formacie Yahoo, np. `SAP.DE`,
+`2330.TW`). Symbol bez danych jest pomijany i wypisany na dole zakładki „Świat”.
+Poziom kupna działa dla całej listy: `/kup SAP.DE 180` (cena w walucie giełdy).
+
+**Czy kupić jutro rano?** Wieczorem napisz do bota `/pelny ANT` – dostaniesz fakty, ryzyka i scenariusze.
+Przejdź listę kontrolną w zakładce „Decyzja”, a jeśli chcesz kupić taniej niż dziś, ustaw `/kup ANT 110`.
+Agent nie powie „kup” ani „nie kupuj” – decyzja jest Twoja.
 
 Alpha Vantage: darmowy klucz pozwala tylko na 25 zapytań dziennie, czyli za mało na taką listę;
 płatne plany zaczynają się od ok. 50 USD miesięcznie (sprawdź aktualny cennik). Dlatego ten widok

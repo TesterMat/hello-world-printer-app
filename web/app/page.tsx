@@ -32,7 +32,7 @@ export default function Today() {
               <li key={v.ticker} className="py-3">
                 <div className="flex items-center justify-between gap-2">
                   <Link href={`/wycena/?t=${v.ticker}`} className="font-semibold">{v.ticker}</Link>
-                  <VerdictBadge v={v.verdict} />
+                  <span className="flex items-center gap-3"><Link href={`/wykres/?t=${v.ticker}`} className="text-xs text-sky-400">wykres →</Link><VerdictBadge v={v.verdict} /></span>
                 </div>
                 <div className="mt-1 grid grid-cols-3 gap-2 text-xs tabular-nums">
                   <div><div className="text-neutral-500">Cena</div>{num(v.price)} <span className={tone(v.change)}>{pct(v.change, 1)}</span></div>

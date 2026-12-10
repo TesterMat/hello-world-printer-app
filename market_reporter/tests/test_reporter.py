@@ -344,7 +344,9 @@ def test_world_view_and_foreign_buy_level(tmp_path, monkeypatch):
     from market_reporter import plan, world
 
     uni = world.universe()
-    assert len({c["ticker"] for c in uni}) == len(uni) and {"Europa", "Azja"} <= {c["region"] for c in uni}
+    assert len({c["ticker"] for c in uni}) == len(uni) and {"Europa", "Azja", "ETF"} <= {c["region"] for c in uni}
+    assert {"Cyberbezpieczeństwo", "Półprzewodniki", "Mikrokontrolery i układy analogowe"} <= {c["sector"] for c in uni}
+    assert "SMH" not in world.stock_tickers() and "CRWD" in world.stock_tickers()
     assert world.currency("SAP.DE") == "EUR" and world.currency("2330.TW") == "TWD" and world.currency("NVDA") == "USD"
     s = world.summarize([(f"d{i}", 100.0 + i) for i in range(30)] + [("last", 90.0)])
     assert s["peak"] == 129.0 and round(s["from_peak"], 1) == -30.2 and round(s["change_pct"], 1) == -30.2
@@ -355,8 +357,15 @@ def test_world_view_and_foreign_buy_level(tmp_path, monkeypatch):
     def fetcher():
         calls.append(1)
         return [{"ticker": "SAP.DE", "name": "SAP", "country": "Niemcy", "region": "Europa", "currency": "EUR",
-                 "price": 178.0, "change_pct": -4.0, "change_1m": -9.0, "peak": 250.0, "from_peak": -28.8, "as_of": "x"}], ["XXX"]
-    world.update(now, state, fetcher)
+                 "sector": "Oprogramowanie i chmura",
+                 "price": 178.0, "change_pct": -4.0, "change_1m": -9.0, "peak": 250.0, "from_peak": -28.8, "as_of": "x"}], ["XXX"], {
+                     "SAP.DE": [["2026-12-09", 185.0, 186.0, 177.0, 178.0, 1000]]}
+    world.update(now, state, fetcher, chart_dir=tmp_path / "charts")
+    import json
+    chart = json.loads((tmp_path / "charts" / "SAP.DE.json").read_text(encoding="utf-8"))
+    assert chart["currency"] == "EUR" and chart["candles"][0][4] == 178.0
+    d = world.digest(state)
+    assert d["sektory_srednia_zmiana_dzien_proc"] == {"Oprogramowanie i chmura": -4.0} and d["najwieksze_spadki"][0]["ticker"] == "SAP.DE"
     world.update(now + timedelta(minutes=10), state, fetcher)   # za wcześnie na odświeżenie
     assert len(calls) == 1 and state["world"]["missing"] == ["XXX"]
     world.update(now + timedelta(minutes=31), state, lambda: (_ for _ in ()).throw(OSError("x")))
@@ -368,3 +377,22 @@ def test_world_view_and_foreign_buy_level(tmp_path, monkeypatch):
     assert "Nie śledzę" in plan.command("/kup ZZZZ 10", q, now)
     alerts = plan.check_levels(now, q, state)
     assert len(alerts) == 1 and "178.00 EUR" in alerts[0][1] and "250.00 EUR" in alerts[0][1]
+
+
+def test_ipo_calendar_parsing():
+    from datetime import datetime, timezone
+
+    from market_reporter import calendar_events as ce
+
+    doc = {"data": {"upcoming": {"upcomingTable": {"rows": [
+        {"proposedTickerSymbol": "ABCD", "companyName": "Abcd Semiconductors", "proposedExchange": "NASDAQ Global",
+         "proposedSharePrice": "18.00-20.00", "sharesOffered": "10,000,000", "expectedPriceDate": "12/17/2026",
+         "dollarValueOfSharesOffered": "$200,000,000"},
+        {"companyName": "Bez Daty Inc", "expectedPriceDate": ""}]}}}}
+    ev = ce.parse_ipos(doc)
+    assert len(ev) == 1 and ev[0]["type"] == "ipo" and ev[0]["date"].startswith("2026-12-17") and not ev[0]["confirmed"]
+    assert "18.00-20.00" in ev[0]["note"] and "ABCD" in ev[0]["title"]
+    assert ce.parse_ipos({}) == [] and ce.parse_ipos({"data": None}) == []
+    months = []
+    got = ce._ipos(datetime(2026, 12, 31, tzinfo=timezone.utc), get=lambda url: months.append(url[-7:]) or doc)
+    assert months == ["2026-12", "2027-01"] and len(got) == 1  # bez duplikatów między miesiącami

@@ -5,7 +5,7 @@ import { plTime, useData } from "@/lib/data";
 import { downloadIcs, useRadar } from "@/lib/radar";
 
 const RANGES = [["Dziś", 1], ["Tydzień", 7], ["Miesiąc", 31], ["Kwartał", 92], ["Rok", 366]] as const;
-const TYPE_LABEL: Record<string, string> = { zapowiedz: "Zapowiedź (RADAR)", wlasne: "Twoje", fomc: "Fed", cpi: "Inflacja CPI", ppi: "Inflacja PPI", jobs: "Rynek pracy", gdp: "PKB", earnings: "Wyniki" };
+const TYPE_LABEL: Record<string, string> = { zapowiedz: "Zapowiedź (RADAR)", wlasne: "Twoje", fomc: "Fed", cpi: "Inflacja CPI", ppi: "Inflacja PPI", jobs: "Rynek pracy", gdp: "PKB", earnings: "Wyniki", ipo: "Debiut (IPO)" };
 
 export default function Calendar() {
   const { data } = useData();

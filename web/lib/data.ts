@@ -48,15 +48,17 @@ export type Signal = {
 };
 export type Alert = { time: string; text: string; signal: Signal | null };
 export type WorldRow = {
-  ticker: string; name: string; country: string; region: string; currency: string; price: number; as_of: string;
-  change_pct: number | null; change_1m: number | null; peak: number; from_peak: number | null;
+  ticker: string; name: string; country: string; region: string; sector: string; type?: string; theme?: string;
+  currency: string; price: number; as_of: string;
+  change_pct: number | null; change_1m: number | null; change_3m?: number | null; change_1y?: number | null; peak: number; from_peak: number | null;
 };
+export type PlanLevel = { ticker: string; cena: number; kwota_pln?: number | null; armed?: boolean };
 export type World = { updated: string; rows: WorldRow[]; missing: string[]; source: string };
 export type Data = {
   meta: { generated_at: string; sources: Record<string, string>; zasada: string };
   quotes: Record<string, Quote>; rates: Record<string, Rate>; news: News[]; calendar: CalEvent[];
   explainers: Record<string, Explainer>; companies: Company[]; briefings: Briefing[]; alerts: Alert[];
-  last_signal: Signal | null; world?: World | null;
+  last_signal: Signal | null; world?: World | null; plan?: PlanLevel[];
 };
 
 export function useData() {
