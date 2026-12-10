@@ -219,3 +219,16 @@ i stanem monitoringu, panel spółki z 8 zakładkami (Notowania, Przegląd, Fakt
 Moja pozycja, Charlie). Niewdrożone: zakładki pięciu filarów i konkurencji per spółka, podgląd PDF z cytatami,
 14 z 20 wykresów analitycznych (m.in. przychody/FCF, marże, zadłużenie, podaż pieniądza, sentyment),
 ekran ustawień, testy end-to-end, baza PostgreSQL i WebSocket.
+
+## Rational Investor PWA – moduły 91–98 (stan)
+
+| Moduł | Stan | Co działa / czego brakuje |
+|---|---|---|
+| 91 Bez logowania | tak | Aplikacja nie ma kont; ustawienia, wyceny, portfel i dziennik są zapisane w przeglądarce. Nie synchronizują się między urządzeniami. |
+| 92 Tylko do odczytu | tak | Brak przycisków kupna i sprzedaży, zleceń i połączenia z rachunkiem. Poziomy kupna to przypomnienia. |
+| 93 PWA | tak | Manifest, service worker, ikona, tryb samodzielny; offline pokazuje ostatnio pobrane dane z datą i oznaczeniem „nieaktualne”. |
+| 94 Backend autonomiczny | częściowo | Działa bez otwartej aplikacji: lokalnie, gdy komputer jest włączony, albo w GitHub Actions co 15 min w dni robocze. Nie jest to serwer 24/7. |
+| 95 Kategorie sygnałów | tak | Każdy sygnał skanera ma jedną z 16 kategorii, poziom niepewności, źródła, argumenty przeciwne i spółki; filtr w zakładce Alerty. |
+| 96 Powiadomienia | częściowo | Telegram (działa przy zamkniętej aplikacji, na każdym urządzeniu), godziny ciszy z porannym zestawieniem, bez powtórek, historia w Alertach. Brak Web Push. |
+| 97 Odprawy dzienne | tak | Pięć odpraw dziennie i pytania do Charliego (Telegram, panel lokalny). |
+| 98 Bezpieczny dostęp | częściowo | Klucze tylko po stronie agenta; lokalne API słucha wyłącznie na 127.0.0.1, limit 30 pytań do AI na godzinę. Wersja na GitHub Pages jest publiczna dla każdego, kto zna adres. |

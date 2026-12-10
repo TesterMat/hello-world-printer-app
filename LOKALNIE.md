@@ -118,6 +118,11 @@ Alpha Vantage: darmowy klucz pozwala tylko na 25 zapytań dziennie, czyli za ma�
 płatne plany zaczynają się od ok. 50 USD miesięcznie (sprawdź aktualny cennik). Dlatego ten widok
 korzysta z Yahoo.
 
+## Godziny ciszy
+
+Wpisz w `.env` np. `QUIET_HOURS=23-7` (czas polski). Zwykłe alerty z nocy przyjdą rano jednym zestawieniem.
+Alert Twojego poziomu kupna i komunikaty o problemach agenta przychodzą zawsze od razu.
+
 ## Żeby komputer nie zasypiał
 
 - **Windows:** Ustawienia → System → Zasilanie → „Uśpij po”: *Nigdy* (przy zasilaniu z sieci).

@@ -46,7 +46,7 @@ export type Briefing = {
 export type Signal = {
   istotny: boolean; pewnosc: number; co_sie_wydarzylo: string; dlaczego_wazne: string; wartosc_czy_nastroje: string;
   kierunek_ceny: string; spolki: { ticker: string; kierunek: string; dlaczego: string }[];
-  argumenty_przeciwne: string; do_potwierdzenia: string; zrodla: string[];
+  argumenty_przeciwne: string; do_potwierdzenia: string; zrodla: string[]; kategoria?: string; niepewnosc?: string;
 };
 export type Alert = { time: string; text: string; signal: Signal | null };
 export type WorldRow = {

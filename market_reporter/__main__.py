@@ -16,7 +16,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import analysis, config, cycle, daemon, live, market, news, notify, report, scanner, telegram_bot
+from . import analysis, config, cycle, daemon, live, market, news, notify, quiet, report, scanner, telegram_bot
 
 log = logging.getLogger("market_reporter")
 DEFAULT_DATA = "site_data/data/latest.json"
@@ -91,9 +91,11 @@ def run_daemon_mode(args) -> int:
     if not os.environ.get("ANTHROPIC_API_KEY"):
         log.warning("Brak ANTHROPIC_API_KEY - agent zbiera dane, ale bez analizy AI nie oceni wiadomości.")
 
-    def send(subject: str, text: str) -> None:
+    def send_now(subject: str, text: str) -> None:
         if args.dry_run or not deliver(subject, text):
             print(f"\n=== {subject} ===\n{text}\n", flush=True)
+
+    send = quiet.wrap(send_now, Path(args.state).with_name("held_alerts.json"), lambda: datetime.now(timezone.utc))
 
     def one(now: datetime, state: dict) -> dict:
         return cycle.run(now, state, send, data, force_scan=args.force)

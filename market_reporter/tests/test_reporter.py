@@ -453,3 +453,31 @@ def test_local_api_bars_and_range_events():
         "calendar": [{"date": "2026-11-25T20:00:00+01:00", "title": "Decyzja Fed", "type": "fomc"}]}
     ev = charlie.range_events("NVDA", "2026-11-01", "2026-11-30", state)
     assert [e["rodzaj"] for e in ev] == ["dokument SEC", "alert agenta", "kalendarz"]
+
+
+def test_quiet_hours_signal_categories_and_ai_limit(tmp_path, monkeypatch):
+    from datetime import datetime, timezone
+
+    from market_reporter import api, quiet, scanner
+
+    assert len(scanner.CATEGORIES) == 17 and "kategoria" in scanner.SIGNAL_SCHEMA["required"]
+    monkeypatch.delenv("QUIET_HOURS", raising=False)
+    night, morning = datetime(2026, 12, 10, 1, 0, tzinfo=timezone.utc), datetime(2026, 12, 10, 7, 0, tzinfo=timezone.utc)  # 02:00 i 08:00 PL
+    assert not quiet.is_quiet(night)
+    monkeypatch.setenv("QUIET_HOURS", "23-7")
+    assert quiet.is_quiet(night) and not quiet.is_quiet(morning)
+    sent, clock = [], [night]
+    deliver = quiet.wrap(lambda s, t: sent.append(s), tmp_path / "held.json", lambda: clock[0])
+    deliver("Alert rynkowy", "a")
+    deliver("Alert rynkowy", "a")                      # powtórka nie dubluje się
+    deliver("Poziom kupna: ANT 110.00", "pilne")       # pilne przechodzi mimo ciszy
+    assert sent == ["Poziom kupna: ANT 110.00"]
+    clock[0] = morning
+    deliver("Raport poranny", "r")
+    assert sent[1].startswith("Z nocy: 1 ") and sent[2] == "Raport poranny"
+    deliver("Kolejny", "k")
+    assert len(sent) == 4                              # zestawienie wysłane tylko raz
+
+    api._ai_calls.clear()
+    assert all(api.ai_allowed(lambda: 100.0) for _ in range(api.AI_PER_HOUR)) and not api.ai_allowed(lambda: 200.0)
+    assert api.ai_allowed(lambda: 100.0 + 3601)

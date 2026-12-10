@@ -1,5 +1,7 @@
 "use client";
+import { useState } from "react";
 import { Badge, Card, NoData, Page } from "@/components/ui";
+import { Pills } from "@/components/fields";
 import { plTime, useData, type Signal } from "@/lib/data";
 
 const DIR: Record<string, string> = { wzrost: "text-emerald-400", spadek: "text-red-400" };
@@ -9,7 +11,9 @@ function SignalView({ s }: { s: Signal }) {
     <div className="space-y-2 text-sm">
       <div className="flex flex-wrap gap-2">
         <Badge kind={s.wartosc_czy_nastroje === "wartość firmy" ? "ok" : "warn"}>{s.wartosc_czy_nastroje}</Badge>
+        {s.kategoria && <Badge kind="neutral">{s.kategoria}</Badge>}
         <Badge>pewność {s.pewnosc}%</Badge>
+        {s.niepewnosc && <Badge kind={s.niepewnosc === "wysoka" ? "bad" : s.niepewnosc === "średnia" ? "warn" : "ok"}>niepewność: {s.niepewnosc}</Badge>}
         <span className={DIR[s.kierunek_ceny] || "text-amber-300"}>możliwy kierunek ceny: {s.kierunek_ceny}</span>
       </div>
       <p><b>Co się wydarzyło?</b> {s.co_sie_wydarzylo}</p>
@@ -24,12 +28,16 @@ function SignalView({ s }: { s: Signal }) {
 
 export default function Alerts() {
   const { data } = useData();
+  const [cat, setCat] = useState("Wszystkie");
+  const cats = ["Wszystkie", ...Array.from(new Set((data?.alerts || []).map((a) => a.signal?.kategoria || (a.signal ? "bez kategorii" : "cena i plan kupna"))))];
+  const shown = (data?.alerts || []).filter((a) => cat === "Wszystkie" || (a.signal?.kategoria || (a.signal ? "bez kategorii" : "cena i plan kupna")) === cat);
   return (
     <Page title="Alerty">
+      {cats.length > 2 && <Pills items={cats} value={cat} on={setCat} />}
       {data?.last_signal && !data.last_signal.istotny && (
         <Card title="Ostatnia ocena skanera (bez alertu)"><SignalView s={data.last_signal} /></Card>
       )}
-      {data?.alerts?.length ? data.alerts.map((a, i) => (
+      {shown.length ? shown.map((a, i) => (
         <Card key={i} title={`Alert ${plTime(a.time)}`}>
           {a.signal ? <SignalView s={a.signal} /> : <pre className="whitespace-pre-wrap font-sans text-sm">{a.text}</pre>}
         </Card>

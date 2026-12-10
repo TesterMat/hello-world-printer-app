@@ -17,6 +17,17 @@ log = logging.getLogger(__name__)
 INTRADAY = {"1m": ("1m", "5d"), "5m": ("5m", "1mo"), "15m": ("15m", "1mo"), "30m": ("30m", "1mo"), "1h": ("60m", "6mo")}
 CACHE_SECONDS = 60
 _cache: dict = {}
+AI_PER_HOUR = 30   # limit pytań do AI z panelu - ochrona przed przypadkowym kosztem
+_ai_calls: list[float] = []
+
+
+def ai_allowed(now=time.time) -> bool:
+    t = now()
+    _ai_calls[:] = [x for x in _ai_calls if t - x < 3600]
+    if len(_ai_calls) >= AI_PER_HOUR:
+        return False
+    _ai_calls.append(t)
+    return True
 
 
 def known_tickers() -> set[str]:
@@ -88,6 +99,8 @@ def handler(directory: str, get_state):
             except (ValueError, UnicodeDecodeError):
                 return self._json(400, {"error": "Niepoprawne żądanie."})
             path = urllib.parse.urlparse(self.path).path
+            if path in ("/api/explain", "/api/ask") and not ai_allowed():
+                return self._json(429, {"error": f"Limit {AI_PER_HOUR} pytań do AI na godzinę został wykorzystany. Spróbuj później."})
             try:
                 if path == "/api/explain":
                     t, d1, d2 = str(req.get("ticker", "")), str(req.get("from", ""))[:10], str(req.get("to", ""))[:10]

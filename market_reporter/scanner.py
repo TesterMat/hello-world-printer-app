@@ -26,6 +26,13 @@ SEEN_TTL_HOURS = 36
 PILLARS = {"polityka": "🏛 Polityka", "kapital": "💵 Kapitał", "technologia": "🧠 Technologia",
            "ekonomia": "📊 Ekonomia", "psychologia": "🎭 Psychologia"}
 
+CATEGORIES = [
+    "zmiana wartości fundamentalnej", "rozbieżność ceny i wartości", "nowy kontrakt", "zmiana polityki państwa",
+    "zmiana globalnej płynności", "zmiana kosztu kapitału", "przełom technologiczny", "zmiana przewagi konkurencyjnej",
+    "decyzja zarządu", "nowe IPO", "lock-up i podaż akcji", "zmiana indeksowa", "nietypowa reakcja rynku",
+    "zmiana oczekiwań inwestorów", "pogorszenie fundamentów", "potencjalna okazja wymagająca dalszej analizy", "inne",
+]
+
 SIGNAL_SCHEMA = {
     "type": "object",
     "properties": {
@@ -52,6 +59,9 @@ SIGNAL_SCHEMA = {
         "argumenty_przeciwne": {"type": "string"},
         "do_potwierdzenia": {"type": "string", "description": "co wymaga sprawdzenia w źródle oficjalnym"},
         "zrodla": {"type": "array", "items": {"type": "string"}, "description": "tytuły i źródła użytych nagłówków"},
+        "kategoria": {"type": "string", "enum": CATEGORIES, "description": "jedna, najlepiej pasująca kategoria sygnału"},
+        "niepewnosc": {"type": "string", "enum": ["niska", "średnia", "wysoka"],
+                       "description": "wysoka, gdy źródło jest nieoficjalne lub brakuje liczb"},
         "filary": {
             "type": "object",
             "description": "wpływ przez pięć filarów; dla filaru bez dowodów wpisz pusty tekst - nie wymuszaj wpływu",
@@ -74,7 +84,8 @@ SIGNAL_SCHEMA = {
         },
     },
     "required": ["istotny", "pewnosc", "co_sie_wydarzylo", "dlaczego_wazne", "wartosc_czy_nastroje",
-                 "kierunek_ceny", "spolki", "argumenty_przeciwne", "do_potwierdzenia", "zrodla", "filary", "kontrakt"],
+                 "kierunek_ceny", "spolki", "argumenty_przeciwne", "do_potwierdzenia", "zrodla", "filary", "kontrakt",
+                 "kategoria", "niepewnosc"],
     "additionalProperties": False,
 }
 
@@ -93,6 +104,8 @@ Zasady:
   katalizatorze potwierdzonym ruchem cen. Zaznacz, jeśli wydarzenie może być już w cenie.
 - Pięć filarów (polityka, kapitał, technologia, ekonomia, psychologia): opisz wpływ tylko tam, gdzie dane go pokazują.
   Filar bez dowodów zostaw pusty. Sektor technologii i AI jest priorytetem.
+- "kategoria": "potencjalna okazja wymagająca dalszej analizy" oznacza tylko temat do sprawdzenia, nie zachętę
+  do kupna. "rozbieżność ceny i wartości" wybieraj tylko, gdy w danych jest wycena, z którą można porównać cenę.
 - Debiuty (IPO): w "co_sie_wydarzylo" nazwij status: plotka, deklaracja zarządu, oficjalne zgłoszenie (S-1/F-1),
   potwierdzony termin, odroczenie albo anulowanie. Doniesienie prasowe bez dokumentu to plotka. Oddzielaj sprzedaż
   istniejących akcji od emisji nowych. Nie podawaj wyceny ani danych finansowych, których nie ma w źródle.
@@ -189,6 +202,7 @@ def render_alert(now: datetime, signal: dict | None, triggers: list, quotes: dic
     if signal:
         lines += [
             "",
+            *([f"🏷 {signal['kategoria'].capitalize()} · niepewność: {signal.get('niepewnosc', '?')}"] if signal.get("kategoria") else []),
             f"❓ Co się wydarzyło? {signal['co_sie_wydarzylo']}",
             f"💡 Dlaczego to ważne? {signal['dlaczego_wazne']}",
             f"⚖️ Wartość czy nastroje? {signal['wartosc_czy_nastroje'].upper()}",
