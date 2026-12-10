@@ -9,12 +9,16 @@ import time
 import urllib.parse
 import urllib.request
 
-from . import charlie, notify
+from datetime import datetime, timezone
+
+from . import charlie, notify, plan
 
 log = logging.getLogger(__name__)
 API = "https://api.telegram.org"
 HELP = ("Jestem Charlie. Napisz pytanie albo wyślij screenshot (np. z XTB), możesz dodać podpis z pytaniem.\n"
-        "/krotko <pytanie> - sam wniosek\n/pelny <pytanie> - pełny raport\n/status - czy agent działa\n\n"
+        "/krotko <pytanie> - sam wniosek\n/pelny <pytanie> - pełny raport\n/status - czy agent działa\n"
+        "/kup ANT 110 10000 - daj znać, gdy kurs spadnie do 110 USD (kwota w zł opcjonalna)\n/plan - moje poziomy\n"
+        "/usun ANT 110 - usuń poziom\n\n"
         "Odpowiadam na podstawie danych zebranych przez agenta, bez przeglądania internetu na żywo. "
         "Notowania są opóźnione. To nie jest rekomendacja inwestycyjna.")
 
@@ -52,6 +56,9 @@ def handle(msg: dict, get_state, token: str, fetch=download) -> str:
         st = get_state()
         src = "\n".join(f"• {k}: {v}" for k, v in list((st.get("source_status") or {}).items())[:12])
         return f"Ostatni cykl: {st.get('daemon_last_cycle', 'jeszcze nie było')}\n{src or 'Brak informacji o źródłach.'}"
+    reply = plan.command(msg["text"], get_state().get("last_quotes") or {}, datetime.now(timezone.utc))
+    if reply:
+        return reply
     image = fetch(token, msg["file_id"]) if msg.get("file_id") else None
     return charlie.answer(msg["text"], get_state(), image, msg.get("media_type", "image/jpeg"))
 

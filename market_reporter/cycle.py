@@ -11,7 +11,7 @@ import logging
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from . import (briefing, calendar_events, config, fundamentals, market, news, scanner, sec)
+from . import (briefing, calendar_events, config, fundamentals, market, news, plan, scanner, sec)
 from .radar import run as radar
 
 log = logging.getLogger(__name__)
@@ -141,6 +141,14 @@ def run(now: datetime, state: dict, deliver, data_path: Path, force_slot: str | 
             deliver("ALERT rynkowy", alert)
             state["alerts"] = ([{"time": now.isoformat(), "text": alert,
                                  "signal": state["scan"].get("last_signal")}] + state.get("alerts", []))[:MAX_ALERTS]
+
+    # 1b. plan kupna użytkownika i progi spadku od szczytu (działają całą dobę, bez AI)
+    try:
+        for subject, text in plan.check(now, quotes, state):
+            deliver(subject, text)
+            state["alerts"] = ([{"time": now.isoformat(), "text": text, "signal": None}] + state.get("alerts", []))[:MAX_ALERTS]
+    except Exception as exc:
+        log.exception("Plan kupna: %s", exc)
 
     # 2. odprawa (radar dostarcza do niej ostatnie istotne wypowiedzi)
     slot = due_slot(now, state.get("sent_slots", []))

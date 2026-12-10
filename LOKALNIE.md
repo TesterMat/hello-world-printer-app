@@ -41,6 +41,22 @@ Charlie odpowiada tylko Tobie (sprawdza `TELEGRAM_CHAT_ID`) i tylko na podstawie
 Screenshot jest wysyłany do Claude API; nie wysyłaj zrzutów z numerem rachunku lub danymi logowania.
 Każde pytanie to osobne, płatne wywołanie API.
 
+## Alerty przy Twoich poziomach kupna i przy spadkach
+
+Poziomy ustawiasz sam, z telefonu, pisząc do bota:
+
+- `/kup ANT 110 10000` – daj znać, gdy Anthropic spadnie do 110 USD lub niżej (kwota w zł jest opcjonalna);
+- `/plan` – lista poziomów i ile do nich brakuje; `/usun ANT 110` – usunięcie.
+
+Gdy kurs dojdzie do poziomu, dostaniesz alert z ceną, zmianą dzienną, spadkiem od szczytu, przeliczeniem kwoty
+na liczbę akcji i – najważniejsze – z odpowiedzią, **dlaczego spadło**: czy pojawiły się informacje zmieniające
+wartość firmy, czy to tylko nastroje. Poziom zgłasza się raz; ponownie dopiero, gdy kurs wróci 3% powyżej.
+
+Dodatkowo agent sam zgłasza, gdy obserwowana spółka spadnie o 10, 20, 30, 40 lub 50% od szczytu z 12 miesięcy.
+
+To przypomnienia o Twoim planie, nie rekomendacje: agent nie wie, czy kurs odbije, i niczego nie kupuje.
+Notowania są opóźnione ok. 15 minut, a skan odbywa się co 10 minut – przy gwałtownym ruchu alert przyjdzie z opóźnieniem.
+
 ## Żeby komputer nie zasypiał
 
 - **Windows:** Ustawienia → System → Zasilanie → „Uśpij po”: *Nigdy* (przy zasilaniu z sieci).

@@ -208,3 +208,46 @@ def test_charlie_and_telegram(monkeypatch):
     txt = scanner.render_alert(datetime(2026, 12, 9, 12, tzinfo=timezone.utc), sig, [], {}, [])
     assert "Technologia: nowy model" in txt and "Polityka" not in txt
     assert "Kontrakt (umowa ramowa): X i Y, 10 mld USD" in txt and "to nie zysk" in txt
+
+
+def test_buy_plan_and_drop_alerts(tmp_path, monkeypatch):
+    from market_reporter import plan, telegram_bot
+    monkeypatch.setenv("RI_PLAN_FILE", str(tmp_path / "plan.json"))
+    now = datetime(2026, 12, 10, 15, 0, tzinfo=timezone.utc)
+    quotes = {"ANT": {"price": 125.0, "change_pct": -1.0}, "USDPLN=X": {"price": 4.0}}
+
+    assert "pusty" in plan.command("/plan", quotes, now)
+    assert plan.command("co z ANT?", quotes, now) is None           # zwykłe pytanie idzie do Charliego
+    assert "Nie śledzę" in plan.command("/kup XYZ 10", quotes, now)
+    assert "Nie rozumiem ceny" in plan.command("/kup ANT abc", quotes, now)
+    r = plan.command("/kup ant 110 10000", quotes, now)
+    assert "ANT spadnie do 110.00" in r and "12.0% spadku" in r
+    assert "ANT ≤ 110.00 USD, 10000 zł" in plan.command("/plan", quotes, now)
+    assert telegram_bot.handle({"text": "/plan", "file_id": None}, lambda: {"last_quotes": quotes}, "tok").startswith("Twój plan")
+
+    state = {"companies": [{"ticker": "ANT", "history": [{"d": "2026-11-20", "c": 150.0}]}],
+             "alerts": [{"time": now.isoformat(), "text": "x",
+                         "signal": {"spolki": [{"ticker": "ANT"}], "wartosc_czy_nastroje": "wartość firmy", "co_sie_wydarzylo": "Utrata klienta"}}]}
+    assert plan.check(now, quotes, state) == []                     # 125 > 110; pierwszy pomiar spadków bez alertu
+    assert state["drops"]["ANT"] == {"peak": 150.0, "fired": [10]}
+
+    quotes["ANT"] = {"price": 109.0, "change_pct": -6.0}
+    alerts = plan.check(now, quotes, state)
+    buy = next(t for s, t in alerts if s.startswith("Poziom kupna"))
+    assert "TWÓJ POZIOM KUPNA: ANT" in buy and "Kurs 109.00 USD, Twój poziom 110.00" in buy
+    assert "10000 zł ≈ 22.94 akcji" in buy and "-27% od szczytu" in buy
+    assert "mogły zmienić WARTOŚĆ" in buy and "Utrata klienta" in buy and "nie rekomendacja" in buy
+    assert any(s == "ANT: -20% od szczytu" for s, _ in alerts)
+
+    assert plan.check(now, quotes, state) == []                     # bez powtórek
+    quotes["ANT"]["price"] = 112.0
+    assert plan.check(now, quotes, state) == [] and plan.load()[0]["armed"] is False   # za mało, by uzbroić ponownie
+    quotes["ANT"]["price"] = 114.0
+    plan.check(now, quotes, state)
+    assert plan.load()[0]["armed"] is True
+    quotes["ANT"]["price"] = 108.0
+    state["alerts"] = []
+    again = plan.check(now, quotes, state)
+    assert len(again) == 1 and "Nie znalazłem nowych informacji o fundamentach" in again[0][1]
+
+    assert "Usunięto" in plan.command("/usun ANT 110", quotes, now) and plan.load() == []
