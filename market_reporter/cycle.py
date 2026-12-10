@@ -11,7 +11,8 @@ import logging
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from . import (briefing, calendar_events, config, fundamentals, market, news, plan, scanner, sec, world)
+from . import (briefing, calendar_events, charlie, config, fundamentals, llm, market, news, outbox, plan, price_alerts,
+               scanner, sec, value_alerts, world)
 from .radar import run as radar
 
 log = logging.getLogger(__name__)
@@ -33,7 +34,7 @@ def due_slot(now: datetime, sent: list[str]) -> tuple[str, str, str] | None:
     if pl.weekday() >= 5:
         return None
     session = is_session(pl.date())
-    for hhmm, key, title in config.BRIEFING_SLOTS:
+    for hhmm, key, title in config._briefing_times(config.BRIEFING_SLOTS):   # godziny z .env czytane na bieżąco
         h, m = map(int, hhmm.split(":"))
         start = pl.replace(hour=h, minute=m, second=0, microsecond=0)
         sid = f"{pl.date()}-{key}"
@@ -139,6 +140,8 @@ def export(path: Path, now: datetime, quotes: dict, news_by_section: dict, state
         "plan": plan.load(),
         "session": us_session(now),
         "last_signal": state.get("scan", {}).get("last_signal"),
+        "notifications": outbox.default().history() if outbox.default() else None,
+        "price_rules": {"steps": price_alerts.steps(), "rules": [price_alerts.describe(r) for r in price_alerts.load()["rules"]]},
     }
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, ensure_ascii=False, default=str), encoding="utf-8")
@@ -158,16 +161,34 @@ def run(now: datetime, state: dict, deliver, data_path: Path, force_slot: str | 
     if force_scan or scanner.scan_window(now):
         alert, state["scan"] = scanner.run_scan(now, news_by_section, quotes, state.get("scan", {}))
         if alert:
-            deliver("ALERT rynkowy", alert)
+            sg = state["scan"].get("last_signal") or {}
+            material = sg.get("wartosc_czy_nastroje") in ("wartość firmy", "oba") and (sg.get("pewnosc") or 0) >= 75
+            first = next((x.get("ticker") for x in sg.get("spolki", []) if x.get("ticker") in plan.known_tickers()), None)
+            deliver("ALERT rynkowy", alert, priority=outbox.CRIT if material else outbox.WARN,
+                    link=outbox.link(ticker=first) if first else outbox.link("alerty"), short=sg.get("co_sie_wydarzylo"))
             state["alerts"] = ([{"time": now.isoformat(), "text": alert,
                                  "signal": state["scan"].get("last_signal")}] + state.get("alerts", []))[:MAX_ALERTS]
 
     # 1b. plan kupna użytkownika i progi spadku od szczytu (działają całą dobę, bez AI)
     try:
         world.update(now, state, chart_dir=data_path.parent / "charts")
-        for subject, text in plan.check(now, {**world.quotes(state), **quotes}, state):
-            deliver(subject, text)
+        merged = {**world.quotes(state), **quotes}
+        for subject, text in plan.check(now, merged, state):
+            deliver(subject, text, link=outbox.link(ticker=subject.replace("Poziom kupna: ", "").split(":")[0].split()[0]))
             state["alerts"] = ([{"time": now.isoformat(), "text": text, "signal": None}] + state.get("alerts", []))[:MAX_ALERTS]
+        notes = price_alerts.check(now, merged, state, data_path.parent / "charts", us_session(now), ai=llm.available())
+        notes += value_alerts.check_value(now, state, merged) + value_alerts.check_events(now, state)
+        for a in notes:
+            deliver(a["subject"], a["text"], priority=a["priority"], link=a["link"])
+            state["alerts"] = ([{"time": now.isoformat(), "text": a["text"], "signal": None, "priority": a["priority"]}]
+                               + state.get("alerts", []))[:MAX_ALERTS]
+        # etap drugi: pogłębiona analiza ruchów ceny zgłoszonych wcześniej (także przez ceny na żywo)
+        for p in (price_alerts.take_pending() if llm.available() else []):
+            d1, d2 = (now - timedelta(days=3)).date().isoformat(), now.date().isoformat()
+            text = charlie.explain_range(p["ticker"], d1, d2, {"zmiana_proc": p["pct"], "okres": p["okres"], "zgloszono": p["time"]}, state)
+            deliver(f"Analiza {p['ticker']}: {p['pct']:+.1f}%",
+                    f"🔎 Etap 2 z 2: analiza ruchu {p['ticker']} ({p['pct']:+.1f}%)\n\n{text}\n\nTo analiza, nie rekomendacja.",
+                    priority=outbox.INFO, link=outbox.link(ticker=p["ticker"]))
     except Exception as exc:
         log.exception("Plan kupna: %s", exc)
 
@@ -183,7 +204,8 @@ def run(now: datetime, state: dict, deliver, data_path: Path, force_slot: str | 
         content = briefing.generate(key, briefing_payload(now, quotes, state, news_by_section), prev)
         when = now.astimezone(config.PL_TZ).strftime("%d.%m %H:%M")
         text = briefing.to_text(title, when, content, quotes)
-        deliver(f"{title} - {when}", text)
+        deliver(f"{title} - {when}", text, priority=outbox.INFO, link=outbox.link(),
+                short=(content.get("glos") or {}).get("s60") if isinstance(content, dict) else None)
         state["briefings"] = ([{"id": sid, "slot": key, "title": title, "time": now.isoformat(),
                                 "content": content, "text": text}] + state.get("briefings", []))[:MAX_BRIEFINGS]
         state["sent_slots"] = (state.get("sent_slots", []) + [sid])[-30:]
@@ -198,5 +220,7 @@ def run(now: datetime, state: dict, deliver, data_path: Path, force_slot: str | 
         state.setdefault("source_status", {})["RADAR"] = f"Błąd: {str(exc)[:100]}"
 
     # 4. eksport dla aplikacji
+    if outbox.default():
+        outbox.default().flush()      # ponów wysyłki, które wcześniej się nie udały
     export(data_path, now, quotes, news_by_section, state)
     return state

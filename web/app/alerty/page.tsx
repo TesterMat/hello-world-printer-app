@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Badge, Card, NoData, Page } from "@/components/ui";
 import { Pills } from "@/components/fields";
 import { plTime, useData, type Signal } from "@/lib/data";
+import { Delivery } from "@/components/notifications";
 
 const DIR: Record<string, string> = { wzrost: "text-emerald-400", spadek: "text-red-400" };
 
@@ -33,12 +34,13 @@ export default function Alerts() {
   const shown = (data?.alerts || []).filter((a) => cat === "Wszystkie" || (a.signal?.kategoria || (a.signal ? "bez kategorii" : "cena i plan kupna")) === cat);
   return (
     <Page title="Alerty">
+      <Delivery data={data} />
       {cats.length > 2 && <Pills items={cats} value={cat} on={setCat} />}
       {data?.last_signal && !data.last_signal.istotny && (
         <Card title="Ostatnia ocena skanera (bez alertu)"><SignalView s={data.last_signal} /></Card>
       )}
       {shown.length ? shown.map((a, i) => (
-        <Card key={i} title={`Alert ${plTime(a.time)}`}>
+        <Card key={i} title={`Alert ${plTime(a.time)}${a.priority ? ` · ${a.priority}` : ""}`}>
           {a.signal ? <SignalView s={a.signal} /> : <pre className="whitespace-pre-wrap font-sans text-sm">{a.text}</pre>}
         </Card>
       )) : <Card><NoData what="alerty – skaner nie znalazł nic istotnego" /></Card>}

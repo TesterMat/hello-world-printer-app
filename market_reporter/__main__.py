@@ -16,7 +16,8 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import analysis, config, cycle, daemon, live, market, news, notify, quiet, report, scanner, telegram_bot
+from . import (analysis, config, cycle, daemon, live, market, news, notify, outbox, quiet, report, scanner, telegram_bot,
+               webpush, whatsapp)
 
 log = logging.getLogger("market_reporter")
 DEFAULT_DATA = "site_data/data/latest.json"
@@ -46,6 +47,32 @@ def deliver(subject: str, text: str, html_body: str | None = None) -> bool:
     return sent
 
 
+def message(item: dict) -> str:
+    """Treść dla Telegrama i e-maila: priorytet, tekst i link do panelu."""
+    head = f"{outbox.ICON[item['priority']]} {item['priority']}\n" if item["priority"] != outbox.INFO else ""
+    return head + item["text"] + (f"\n\n🔗 {item['link']}" if item.get("link") else "")
+
+
+def make_outbox(state_dir: Path, dry_run: bool) -> outbox.Outbox:
+    def telegram(item):
+        notify.send_telegram(message(item))
+
+    def email(item):
+        text = message(item)
+        notify.send_email(item["subject"], text, f"<pre>{html.escape(text)}</pre>")
+
+    senders = {} if dry_run else {
+        "telegram": (lambda: bool(os.environ.get("TELEGRAM_BOT_TOKEN") and os.environ.get("TELEGRAM_CHAT_ID")), telegram),
+        "email": (lambda: bool(os.environ.get("SMTP_HOST") and os.environ.get("REPORT_EMAIL_TO")), email),
+        "whatsapp": (whatsapp.enabled, whatsapp.send),
+        "webpush": (webpush.enabled, webpush.send),
+    }
+    box = outbox.Outbox(state_dir / "outbox.json", senders,
+                        fallback=lambda s, t: print(f"\n=== {s} ===\n{t}\n", flush=True))
+    outbox.set_default(box)
+    return box
+
+
 def run_scan_mode(now: datetime, args) -> int:
     if not args.force and not scanner.scan_window(now):
         log.info("Poza oknem skanowania - koniec.")
@@ -68,8 +95,10 @@ def run_cycle_mode(now: datetime, args) -> int:
     state_path = Path(args.state).with_name("cycle_state.json")
     state = report.load_state(state_path)
 
-    def send(subject: str, text: str) -> None:
-        print(text, flush=True) if args.dry_run else deliver(subject, text)
+    box = make_outbox(state_path.parent, args.dry_run)
+
+    def send(subject: str, text: str, **kw) -> None:
+        box.submit(subject, text, **kw)
 
     state = cycle.run(now, state, send, Path(args.data), force_slot=args.briefing, force_scan=args.force)
     report.save_state(state_path, state)
@@ -85,15 +114,17 @@ def run_daemon_mode(args) -> int:
     data = Path(args.data) if args.data != DEFAULT_DATA else (site / "data" / "latest.json" if site.is_dir() else Path(DEFAULT_DATA))
     if args.serve and site.is_dir():
         daemon.serve(site, args.serve, daemon.cached_state(Path(args.state).with_name("cycle_state.json")))
-    has_channel = bool(os.environ.get("TELEGRAM_BOT_TOKEN") and os.environ.get("TELEGRAM_CHAT_ID")) or bool(os.environ.get("SMTP_HOST"))
-    if not has_channel and not args.dry_run:
-        log.warning("Brak TELEGRAM_BOT_TOKEN/TELEGRAM_CHAT_ID (ani SMTP) w .env - alerty będą tylko w tym oknie.")
+    box = make_outbox(Path(args.state).parent, args.dry_run)
+    channels = [n for n, (on, _) in box.senders.items() if on()]
+    if channels:
+        log.info("Kanały powiadomień: %s", ", ".join(channels))
+    elif not args.dry_run:
+        log.warning("Brak kanału powiadomień w .env (Telegram, WhatsApp, e-mail, Web Push) - alerty będą tylko w tym oknie.")
     if not os.environ.get("ANTHROPIC_API_KEY"):
         log.warning("Brak ANTHROPIC_API_KEY - agent zbiera dane, ale bez analizy AI nie oceni wiadomości.")
 
-    def send_now(subject: str, text: str) -> None:
-        if args.dry_run or not deliver(subject, text):
-            print(f"\n=== {subject} ===\n{text}\n", flush=True)
+    def send_now(subject: str, text: str, **kw) -> None:
+        box.submit(subject, text, **kw)
 
     send = quiet.wrap(send_now, Path(args.state).with_name("held_alerts.json"), lambda: datetime.now(timezone.utc))
 

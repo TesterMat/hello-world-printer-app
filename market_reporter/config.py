@@ -138,3 +138,16 @@ BRIEFING_SLOTS = [
     ("16:00", "verify", "Weryfikacja scenariuszy"),
     ("22:15", "summary", "Podsumowanie dnia"),
 ]
+
+
+def _briefing_times(slots: list) -> list:
+    """BRIEFING_TIMES=08:00,13:00,15:15,16:00,22:15 w .env zmienia godziny odpraw (czas polski, w tej kolejności)."""
+    import os
+    import re
+    raw = [x.strip() for x in os.environ.get("BRIEFING_TIMES", "").split(",") if x.strip()]
+    if len(raw) != len(slots) or not all(re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", x) for x in raw):
+        return slots
+    return [(t, k, title) for t, (_, k, title) in zip(raw, slots)]
+
+
+BRIEFING_SLOTS = _briefing_times(BRIEFING_SLOTS)

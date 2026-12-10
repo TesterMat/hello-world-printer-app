@@ -10,13 +10,14 @@ import logging
 import time
 import urllib.parse
 
-from . import charlie, config, world
+from . import charlie, config, outbox, webpush, whatsapp, world
 
 log = logging.getLogger(__name__)
 # interwał -> (interwał Yahoo, okres); Yahoo udostępnia dane minutowe tylko z ostatnich dni
 INTRADAY = {"1m": ("1m", "5d"), "5m": ("5m", "1mo"), "15m": ("15m", "1mo"), "30m": ("30m", "1mo"), "1h": ("60m", "6mo")}
 CACHE_SECONDS = 60
 _cache: dict = {}
+WEBHOOK = "/api/whatsapp/webhook"
 AI_PER_HOUR = 30   # limit pytań do AI z panelu - ochrona przed przypadkowym kosztem
 _ai_calls: list[float] = []
 
@@ -81,8 +82,27 @@ def handler(directory: str, get_state):
             self.end_headers()
             self.wfile.write(body)
 
+        def _tunnelled(self) -> bool:
+            """Żądanie przyszło z internetu przez tunel (np. dla webhooka WhatsApp), a nie z tego komputera."""
+            return any(self.headers.get(h) for h in ("X-Forwarded-For", "CF-Connecting-IP", "X-Real-IP", "Forwarded"))
+
         def do_GET(self):
             url = urllib.parse.urlparse(self.path)
+            if url.path == WEBHOOK:
+                q = {k: v[0] for k, v in urllib.parse.parse_qs(url.query).items()}
+                challenge = whatsapp.verify(q)
+                if challenge is None:
+                    return self._json(403, {"error": "Zły token weryfikacyjny."})
+                body = challenge.encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "text/plain")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                return self.wfile.write(body)
+            if self._tunnelled():
+                return self._json(403, {"error": "Z internetu dostępny jest tylko webhook."})
+            if url.path == "/api/push/key":
+                return self._json(200, {"key": webpush.public_key() if webpush.configured() else None})
             if url.path == "/api/bars":
                 q = urllib.parse.parse_qs(url.query)
                 return self._json(*bars(q.get("t", [""])[0], q.get("i", [""])[0]))
@@ -91,6 +111,21 @@ def handler(directory: str, get_state):
             return super().do_GET()
 
         def do_POST(self):
+            if urllib.parse.urlparse(self.path).path == WEBHOOK:
+                n = int(self.headers.get("Content-Length") or 0)
+                raw = self.rfile.read(min(n, 200000))
+                if not whatsapp.signature_ok(raw, self.headers.get("X-Hub-Signature-256")):
+                    return self._json(403, {"error": "Zły podpis."})
+                try:
+                    updates = whatsapp.statuses(json.loads(raw.decode("utf-8")))
+                except (ValueError, UnicodeDecodeError):
+                    return self._json(400, {"error": "Niepoprawne żądanie."})
+                box = outbox.default()
+                for s in updates if box else []:
+                    box.apply_status(s["id"], s["status"], s["error"])
+                return self._json(200, {"ok": True})
+            if self._tunnelled():
+                return self._json(403, {"error": "Z internetu dostępny jest tylko webhook."})
             if self.headers.get("Origin") and urllib.parse.urlparse(self.headers["Origin"]).hostname not in ("localhost", "127.0.0.1"):
                 return self._json(403, {"error": "Tylko z panelu lokalnego."})
             try:
@@ -109,6 +144,10 @@ def handler(directory: str, get_state):
                     state = get_state()
                     return self._json(200, {"text": charlie.explain_range(t, d1, d2, req.get("stats") or {}, state),
                                             "events": charlie.range_events(t, d1, d2, state)})
+                if path == "/api/push/subscribe":
+                    if not webpush.configured():
+                        return self._json(400, {"error": "Brak kluczy VAPID w .env - instrukcja w LOKALNIE.md."})
+                    return self._json(200, {"ok": True}) if webpush.subscribe(req) else self._json(400, {"error": "Niepoprawna subskrypcja."})
                 if path == "/api/ask":
                     q = str(req.get("question", "")).strip()[:2000]
                     if not q:

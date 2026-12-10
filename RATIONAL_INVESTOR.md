@@ -232,3 +232,18 @@ ekran ustawień, testy end-to-end, baza PostgreSQL i WebSocket.
 | 96 Powiadomienia | częściowo | Telegram (działa przy zamkniętej aplikacji, na każdym urządzeniu), godziny ciszy z porannym zestawieniem, bez powtórek, historia w Alertach. Brak Web Push. |
 | 97 Odprawy dzienne | tak | Pięć odpraw dziennie i pytania do Charliego (Telegram, panel lokalny). |
 | 98 Bezpieczny dostęp | częściowo | Klucze tylko po stronie agenta; lokalne API słucha wyłącznie na 127.0.0.1, limit 30 pytań do AI na godzinę. Wersja na GitHub Pages jest publiczna dla każdego, kto zna adres. |
+
+## Powiadomienia i WhatsApp – moduły 99–108 (stan)
+
+| Moduł | Stan | Co działa / czego brakuje |
+|---|---|---|
+| 99 WhatsApp | zrobione, niesprawdzone na żywo | Oficjalne Cloud API, szablon `ri_alert`, limit dzienny. Format żądania napisany z dokumentacji, bez próby na prawdziwym koncie Meta. |
+| 100 Alerty ceny | częściowo | Progi 1–20% od zamknięcia, reguły własne (okresy, cena zakupu, szczyt, cena odniesienia, poziom). Okresy do 1 h wymagają cen na żywo. Splity: ceny dzienne Yahoo są skorygowane; zmiana powyżej 40% dostaje ostrzeżenie zamiast alertu krytycznego. Brak osobnych reguł dla sesji przed- i posesyjnej - alert tylko podaje, w jakiej sesji padł. |
+| 101 Alerty wartości | częściowo | Reaguje na zmianę danych finansowych z Yahoo (przychody, marża, akcje, gotówka, dług). Nie przelicza wyceny automatycznie po kontraktach ani zmianach politycznych - te trafiają jako propozycje RADARU. |
+| 102 Pięć filarów | tak | Każdy sygnał skanera opisuje filary, dla których są dowody, i powiązane spółki. |
+| 103 IPO i wydarzenia | częściowo | Nowe debiuty, zmiana terminu lub przedziału ceny, nowe terminy wyników. Lock-upy, emisje i zmiany indeksów tylko ze skanera wiadomości - brak osobnego źródła. |
+| 104 Dwa etapy | tak | Szybki alert z „przyczyna nieustalona”, potem analiza AI w kolejnym cyklu (od 3%). |
+| 105 Priorytety | tak | Trzy poziomy, bez powtórek przez 24 h, limit na godzinę, godziny ciszy, ponowne uzbrajanie progów. |
+| 106 Raporty | tak | Odprawy o 08:00, 13:00, 15:15, 16:00 i 22:15, godziny do zmiany w `BRIEFING_TIMES`. Na WhatsApp idzie skrót i link. |
+| 107 Linki | tak | Link do panelu spółki, alertów lub kalendarza; w adresie jest tylko symbol spółki. Wymaga `APP_URL`. |
+| 108 Infrastruktura | częściowo | Kolejka w pliku, ponawianie, statusy z webhooka, historia, stan kanałów, limit kosztów. Web Push działa tylko z panelu lokalnego. Numer i klucze są w `.env` na komputerze albo w sekretach GitHub. |

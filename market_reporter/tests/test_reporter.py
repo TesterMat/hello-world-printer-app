@@ -313,6 +313,7 @@ def test_live_prices_and_instant_buy_level(tmp_path, monkeypatch):
     from market_reporter import config, live, plan
 
     monkeypatch.setenv("RI_PLAN_FILE", str(tmp_path / "plan.json"))
+    monkeypatch.setenv("RI_PRICE_ALERTS_FILE", str(tmp_path / "pa.json"))
     monkeypatch.setenv("ALPACA_KEY_ID", "k")
     monkeypatch.setenv("ALPACA_SECRET_KEY", "s")
     assert live.enabled() and live.interval() == 1.0
@@ -328,8 +329,11 @@ def test_live_prices_and_instant_buy_level(tmp_path, monkeypatch):
         return {t: {"price": next(prices), "prev_close": 125.0, "as_of": "x", "source": "Alpaca (IEX, czas rzeczywisty)"}}
 
     out = tmp_path / "data" / "live.json"
-    live.run(out, lambda: {"last_quotes": {"USDPLN=X": {"price": 4.0}}}, lambda s, x: sent.append((s, x)),
+    live.run(out, lambda: {"last_quotes": {"USDPLN=X": {"price": 4.0}}}, lambda s, x, **k: sent.append((s, x)),
              fetch=fetch, sleep=lambda s: None, clock=lambda: now, max_ticks=3)
+    moves = [m for m in sent if m[0].startswith("Cena ")]
+    sent = [m for m in sent if m[0].startswith("Poziom kupna")]
+    assert len(moves) == 2 and "Przyczyna: nieustalona" in moves[0][1]        # -4% i -12% od zamknięcia, bez powtórek
     doc = json.loads(out.read_text(encoding="utf-8"))
     assert [p[1] for p in doc["tickers"][t]["points"]] == [120.0, 109.5, 109.0]
     assert round(doc["tickers"][t]["change_pct"], 1) == -12.8
@@ -481,3 +485,169 @@ def test_quiet_hours_signal_categories_and_ai_limit(tmp_path, monkeypatch):
     api._ai_calls.clear()
     assert all(api.ai_allowed(lambda: 100.0) for _ in range(api.AI_PER_HOUR)) and not api.ai_allowed(lambda: 200.0)
     assert api.ai_allowed(lambda: 100.0 + 3601)
+
+
+def test_outbox_priority_dedup_retry_and_whatsapp_status(tmp_path, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+
+    from market_reporter import outbox, whatsapp
+
+    for k in ("WHATSAPP_TOKEN", "WHATSAPP_PHONE_ID", "WHATSAPP_TO", "WHATSAPP_API_VERSION", "APP_URL", "WHATSAPP_MIN_PRIORITY"):
+        monkeypatch.delenv(k, raising=False)
+    assert not whatsapp.enabled() and outbox.link(ticker="NVDA") is None
+    monkeypatch.setenv("APP_URL", "https://example.test/app/")
+    assert outbox.link(ticker="SAP.DE") == "https://example.test/app/wykres/?t=SAP.DE"
+    assert outbox.link("alerty") == "https://example.test/app/alerty/"
+    assert outbox.classify("Poziom kupna: ANT 110.00") == outbox.CRIT and outbox.classify("Raport poranny") == outbox.INFO
+
+    monkeypatch.setenv("WHATSAPP_TOKEN", "tok")
+    monkeypatch.setenv("WHATSAPP_PHONE_ID", "123")
+    monkeypatch.setenv("WHATSAPP_TO", "+48 600 100 200")
+    item = {"priority": outbox.WARN, "subject": "Cena NVDA: -5.2%", "text": "linia 1\n\nlinia 2\t  x", "link": "https://example.test/app/"}
+    doc = whatsapp.payload(item)
+    params = [p["text"] for p in doc["template"]["components"][0]["parameters"]]
+    assert doc["to"] == "48600100200" and doc["type"] == "template" and len(params) == 3
+    assert all("\n" not in p and "\t" not in p and "  " not in p for p in params) and params[1] == "linia 1 • linia 2 x"
+    assert whatsapp.url() == "https://graph.facebook.com/123/messages"
+    assert whatsapp.send(item, post=lambda u, d, t: {"messages": [{"id": "wamid.1"}]}) == "wamid.1"
+    monkeypatch.setenv("WHATSAPP_APP_SECRET", "s3")
+    import hashlib
+    import hmac
+    body = b'{"entry":[{"changes":[{"value":{"statuses":[{"id":"wamid.1","status":"delivered"}]}}]}]}'
+    assert whatsapp.signature_ok(body, "sha256=" + hmac.new(b"s3", body, hashlib.sha256).hexdigest())
+    assert not whatsapp.signature_ok(body, "sha256=zle") and not whatsapp.signature_ok(body, None)
+    monkeypatch.setenv("WHATSAPP_VERIFY_TOKEN", "v")
+    assert whatsapp.verify({"hub.mode": "subscribe", "hub.verify_token": "v", "hub.challenge": "42"}) == "42"
+    assert whatsapp.verify({"hub.mode": "subscribe", "hub.verify_token": "x"}) is None
+
+    clock = [datetime(2026, 12, 10, 12, 0, tzinfo=timezone.utc)]
+    sent, fail = [], [True]
+
+    def wa(it):
+        if fail[0]:
+            raise RuntimeError("API niedostępne")
+        return "wamid.1"
+
+    box = outbox.Outbox(tmp_path / "outbox.json", {"telegram": (lambda: True, lambda it: sent.append(it["subject"])),
+                                                   "whatsapp": (lambda: True, wa)}, clock=lambda: clock[0])
+    assert box.submit("Cena NVDA: -5.2%", "tekst") == "przyjęte" and box.submit("Cena NVDA: -5.2%", "tekst") == "powtórka"
+    h = box.history()["items"][0]
+    assert sent == ["Cena NVDA: -5.2%"] and h["priority"] == outbox.WARN
+    assert h["channels"]["telegram"]["status"] == "wysłana" and h["channels"]["whatsapp"]["status"] == "ponawiam"
+    box.flush()                                            # za wcześnie na ponowienie
+    assert box.history()["items"][0]["channels"]["whatsapp"]["attempts"] == 1
+    clock[0] += timedelta(minutes=2)
+    fail[0] = False
+    box.flush()
+    ch = box.history()["items"][0]["channels"]["whatsapp"]
+    assert ch["status"] == "przyjęta" and sent == ["Cena NVDA: -5.2%"]      # przyjęta, ale jeszcze nie dostarczona
+    for s in whatsapp.statuses(__import__("json").loads(body)):
+        assert box.apply_status(s["id"], s["status"], s["error"])
+    assert box.history()["items"][0]["channels"]["whatsapp"]["status"] == "dostarczona"
+    assert box.apply_status("wamid.1", "wysłana") and box.history()["items"][0]["channels"]["whatsapp"]["status"] == "dostarczona"
+    assert "48600" not in str(box.history()) and "wamid" not in str(box.history())
+
+    monkeypatch.setenv("ALERTS_PER_HOUR", "2")
+    assert box.submit("Informacja 2", "b") == "przyjęte" and box.submit("Informacja 3", "c") == "limit"
+    assert box.submit("Poziom kupna: ANT 110.00", "pilne") == "przyjęte"   # krytyczne omija limit częstotliwości
+    monkeypatch.setenv("WHATSAPP_DAILY_LIMIT", "1")
+    monkeypatch.setenv("ALERTS_PER_HOUR", "50")
+    box.submit("Informacja 4", "d")
+    assert box.history()["items"][0]["channels"]["whatsapp"]["status"].startswith("pominięta: dzienny limit")
+
+
+def test_price_alert_ladder_rules_and_two_stage(tmp_path, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+
+    from market_reporter import price_alerts as pa
+
+    monkeypatch.setenv("RI_PRICE_ALERTS_FILE", str(tmp_path / "pa.json"))
+    monkeypatch.setenv("RI_PLAN_FILE", str(tmp_path / "plan.json"))
+    monkeypatch.delenv("PRICE_ALERT_STEPS", raising=False)
+    pa._samples.clear()
+    now = datetime(2026, 12, 10, 16, 0, tzinfo=timezone.utc)
+    q = lambda price, prev=100.0: {"NVDA": {"price": price, "prev_close": prev, "as_of": now.isoformat(), "source": "Alpaca (IEX)"}}  # noqa: E731
+    assert pa.check(now, q(100.5), {}) == []
+    a = pa.check(now, q(96.5), {}, ai=True)                # -3,5%: progi 1 i 3 naraz -> jeden alert o najwyższym
+    assert len(a) == 1 and "próg 3%" in a[0]["text"] and a[0]["priority"] == "OSTRZEŻENIE"
+    assert "Przyczyna: nieustalona" in a[0]["text"] and "Etap 1 z 2" in a[0]["text"]
+    assert pa.check(now, q(96.4), {}) == []                # ten sam próg nie wraca
+    assert pa.check(now, q(89.0), {})[0]["priority"] == "KRYTYCZNE"
+    assert len(pa.check(now, q(101.2), {})) == 1           # wzrost to osobny kierunek
+    assert pa.check(now, q(99.0, prev=100.0), {}) == [] and len(pa.check(now, q(98.0, prev=99.5), {})) == 1   # nowa sesja
+    split = pa.check(now, q(49.0, prev=101.0), {}, ai=True)
+    assert "splitu" in split[0]["text"] and split[0]["priority"] == "OSTRZEŻENIE"
+    assert [p["ticker"] for p in pa.take_pending()] == ["NVDA"] and pa.take_pending() == []   # split nie idzie do analizy
+
+    quotes = q(100.0)
+    assert "Zapisane" in pa.command("/alert NVDA 2 5m", quotes, now)
+    assert "Zapisane" in pa.command("/alert NVDA 10 zakup 120", quotes, now)
+    assert "Zapisane" in pa.command("/alert NVDA cena 95", quotes, now)
+    assert "Nie śledzę" in pa.command("/alert XXXX 5 1h", quotes, now) and pa.command("/alert NVDA 5 2h", quotes, now) == pa.HELP
+    assert pa.command("cokolwiek", quotes, now) is None and "#1 NVDA: 2% od 5 minut" in pa.command("/alerty", quotes, now)
+    fired = pa.check(now, quotes, {})                      # 100 wobec zakupu 120 = -16,7%
+    assert [x["subject"] for x in fired] == ["Cena NVDA: -16.7% (zakup)"]
+    later = now + timedelta(minutes=5)
+    lq = {"NVDA": {**quotes["NVDA"], "price": 97.0, "as_of": later.isoformat()}}
+    subjects = [x["subject"] for x in pa.check(later, lq, {})]
+    assert "Cena NVDA: -3.5% (5m)" in subjects and not any("zakup" in s for s in subjects)   # zakup czeka na ponowne uzbrojenie
+    assert pa.window_ref("NVDA", 900, later.timestamp()) is None                              # brak odczytu sprzed 15 min
+    lq["NVDA"]["price"] = 94.0
+    assert any(s == "Cena NVDA: poziom 95" for s in (x["subject"] for x in pa.check(later + timedelta(seconds=30), lq, {})))
+    assert "Usunięto" in pa.command("/usunalert 1", quotes, now)
+
+    charts = tmp_path / "charts"
+    charts.mkdir()
+    (charts / "NVDA.json").write_text('{"candles":[["2026-12-01",1,1,1,80,0],["2026-12-04",1,1,1,90,0],["2026-12-09",1,1,1,100,0]]}')
+    assert pa.days_ref("NVDA", 7, now, charts) == 80 and pa.days_ref("NVDA", 3, now, charts) == 90
+    assert pa.days_ref("NVDA", 30, now, charts) is None
+    stale = {"price": 1, "as_of": (now - timedelta(hours=2)).isoformat()}
+    assert not pa.fresh(stale, now) and pa.fresh({"as_of": "2026-12-10"}, now)
+    ses = {"is_session": True, "open": "2026-12-10T14:30:00+00:00", "close": "2026-12-10T21:00:00+00:00"}
+    assert pa.session_label("NVDA", now, ses) == "Sesja regularna w USA." and pa.session_label("SAP.DE", now, ses) == ""
+    assert "Przed otwarciem" in pa.session_label("NVDA", now - timedelta(hours=3), ses)
+
+
+def test_value_and_event_alerts_push_and_briefing_times(tmp_path, monkeypatch):
+    from datetime import datetime, timezone
+
+    from market_reporter import config, value_alerts, webpush
+    from market_reporter.radar import valuation
+
+    monkeypatch.setenv("RI_PLAN_FILE", str(tmp_path / "plan.json"))
+    now = datetime(2026, 12, 10, 12, 0, tzinfo=timezone.utc)
+    f = {"revenue": 100e9, "fcf": 20e9, "shares": 1e9, "cash": 10e9, "debt": 5e9}
+    state = {"companies": [{"ticker": "NVDA", "fundamentals": f}],
+             "radar": {"models": {"NVDA": {"model": valuation.baseline_from_fundamentals(f), "od": "2026-11-01T00:00:00"}}}}
+    assert value_alerts.check_value(now, state, {}) == []                      # te same dane - bez alertu
+    state["companies"][0]["fundamentals"] = {**f, "revenue": 115e9}
+    a = value_alerts.check_value(now, state, {"NVDA": {"price": 50.0}})        # cena nie wpływa na wynik
+    assert len(a) == 1 and "Poprzednia wycena" in a[0]["text"] and "Przedział niepewności" in a[0]["text"]
+    assert "przychody (USD): było 100.00 mld, jest 115.00 mld" in a[0]["text"] and a[0]["subject"].startswith("Wartość NVDA: +")
+    assert value_alerts.check_value(now, state, {}) == []                      # po aktualizacji modelu nie powtarza
+
+    ipo = {"date": "2026-12-15T15:30:00+01:00", "title": "Debiut giełdowy (IPO): Acme (ACME)", "type": "ipo", "confirmed": False, "note": "przedział ceny: 10-12 USD"}
+    st = {"calendar": [ipo]}
+    assert value_alerts.check_events(now, st) == []                            # pierwszy raz tylko zapamiętuje
+    st["calendar"] = [ipo, {**ipo, "title": "Debiut giełdowy (IPO): Nowa (NOWA)"}]
+    ev = value_alerts.check_events(now, st)
+    assert len(ev) == 1 and ev[0]["subject"].startswith("Nowy debiut") and "niepotwierdzony" in ev[0]["text"]
+    st["calendar"] = [{**ipo, "date": "2026-12-17T15:30:00+01:00"}, st["calendar"][1]]
+    assert value_alerts.check_events(now, st)[0]["subject"].startswith("Zmiana terminu (było 2026-12-15)")
+
+    monkeypatch.setenv("RI_PUSH_FILE", str(tmp_path / "push.json"))
+    for k in ("VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT"):
+        monkeypatch.setenv(k, "x")
+    assert not webpush.enabled() and not webpush.subscribe({"endpoint": "http://zle"})
+    assert webpush.subscribe({"endpoint": "https://push.test/1", "keys": {"p256dh": "a", "auth": "b"}}) and webpush.enabled()
+    got = []
+    webpush.send({"priority": "KRYTYCZNE", "subject": "s", "text": "t", "link": None}, push=lambda sub, data: got.append(data))
+    assert len(got) == 1 and "KRYTYCZNE: s" in got[0]
+    pub, priv = webpush.generate()
+    assert len(pub) == 87 and len(priv) == 43
+
+    base = config.BRIEFING_SLOTS
+    monkeypatch.setenv("BRIEFING_TIMES", "07:30,12:00,15:00,16:00,22:00")
+    assert [t for t, _, _ in config._briefing_times(base)] == ["07:30", "12:00", "15:00", "16:00", "22:00"]
+    monkeypatch.setenv("BRIEFING_TIMES", "7:30,25:00")
+    assert config._briefing_times(base) == base

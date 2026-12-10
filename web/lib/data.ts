@@ -48,7 +48,12 @@ export type Signal = {
   kierunek_ceny: string; spolki: { ticker: string; kierunek: string; dlaczego: string }[];
   argumenty_przeciwne: string; do_potwierdzenia: string; zrodla: string[]; kategoria?: string; niepewnosc?: string;
 };
-export type Alert = { time: string; text: string; signal: Signal | null };
+export type Alert = { time: string; text: string; signal: Signal | null; priority?: string };
+export type Notification = {
+  time: string; subject: string; priority: string; link?: string | null; skipped?: string | null;
+  channels: Record<string, { status: string; attempts: number; error?: string | null }>;
+};
+export type Notifications = { items: Notification[]; health: Record<string, { ok?: string; error?: string; error_time?: string; fails?: number }> };
 export type WorldRow = {
   ticker: string; name: string; country: string; region: string; sector: string; type?: string; theme?: string;
   currency: string; price: number; as_of: string;
@@ -61,6 +66,7 @@ export type Data = {
   quotes: Record<string, Quote>; rates: Record<string, Rate>; news: News[]; calendar: CalEvent[];
   explainers: Record<string, Explainer>; companies: Company[]; briefings: Briefing[]; alerts: Alert[];
   last_signal: Signal | null; world?: World | null; plan?: PlanLevel[];
+  notifications?: Notifications | null; price_rules?: { steps: number[]; rules: string[] };
   session?: { date?: string; is_session?: boolean; open?: string; close?: string };
 };
 

@@ -14,7 +14,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import config, plan, providers
+from . import config, llm, plan, price_alerts, providers
 
 log = logging.getLogger(__name__)
 MAX_POINTS = 900  # 15 minut przy odczycie co sekundę
@@ -71,11 +71,18 @@ def merged_quotes(live: dict, state: dict) -> dict:
     return base
 
 
+def outbox_link(subject: str) -> str | None:
+    from . import outbox
+    parts = subject.split()
+    return outbox.link(ticker=parts[2]) if subject.startswith("Poziom kupna:") and len(parts) > 2 else outbox.link("alerty")
+
+
 def run(out_path: Path, get_state, deliver, stop: threading.Event | None = None,
         fetch=providers.quotes, sleep=time.sleep, clock=lambda: datetime.now(timezone.utc),
         max_ticks: int | None = None) -> None:
     all_tickers = providers.supported(t for g in config.TICKERS.values() for t in g)
     series: dict = {}
+    session: list = [0.0, None]
     fails, n = 0, 0
     while not (stop and stop.is_set()) and (max_ticks is None or n < max_ticks):
         n += 1
@@ -88,8 +95,14 @@ def run(out_path: Path, get_state, deliver, stop: threading.Event | None = None,
                 raise RuntimeError("brak odpowiedzi dostawcy")
             write(out_path, tick(now, quotes, series, chart_tickers()))
             state = get_state()
-            for subject, text in plan.check_levels(now, merged_quotes(quotes, state), state):
-                deliver(subject, text)
+            merged = merged_quotes(quotes, state)
+            for subject, text in plan.check_levels(now, merged, state):
+                deliver(subject, text, link=outbox_link(subject))
+            if now.timestamp() - session[0] > 600:
+                from .cycle import us_session
+                session[:] = [now.timestamp(), us_session(now)]
+            for a in price_alerts.check(now, merged, state, out_path.parent / "charts", session[1], ai=llm.available()):
+                deliver(a["subject"], a["text"], priority=a["priority"], link=a["link"])
             if fails >= 30:
                 log.info("Ceny na żywo znów działają.")
             fails = 0

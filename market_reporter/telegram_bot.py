@@ -11,14 +11,14 @@ import urllib.request
 
 from datetime import datetime, timezone
 
-from . import charlie, notify, plan, world
+from . import charlie, notify, plan, price_alerts, world
 
 log = logging.getLogger(__name__)
 API = "https://api.telegram.org"
 HELP = ("Jestem Charlie. Napisz pytanie albo wyślij screenshot (np. z XTB), możesz dodać podpis z pytaniem.\n"
         "/krotko <pytanie> - sam wniosek\n/pelny <pytanie> - pełny raport\n/status - czy agent działa\n"
         "/kup ANT 110 10000 - daj znać, gdy kurs spadnie do 110 USD (kwota w zł opcjonalna)\n/plan - moje poziomy\n"
-        "/usun ANT 110 - usuń poziom\n\n"
+        "/usun ANT 110 - usuń poziom\n/alert NVDA 5 1h - alert zmiany ceny (więcej: /alerty)\n\n"
         "Odpowiadam na podstawie danych zebranych przez agenta, bez przeglądania internetu na żywo. "
         "Notowania są opóźnione. To nie jest rekomendacja inwestycyjna.")
 
@@ -57,7 +57,9 @@ def handle(msg: dict, get_state, token: str, fetch=download) -> str:
         src = "\n".join(f"• {k}: {v}" for k, v in list((st.get("source_status") or {}).items())[:12])
         return f"Ostatni cykl: {st.get('daemon_last_cycle', 'jeszcze nie było')}\n{src or 'Brak informacji o źródłach.'}"
     st = get_state()
-    reply = plan.command(msg["text"], {**world.quotes(st), **(st.get("last_quotes") or {})}, datetime.now(timezone.utc))
+    quotes = {**world.quotes(st), **(st.get("last_quotes") or {})}
+    reply = (price_alerts.command(msg["text"], quotes, datetime.now(timezone.utc))
+             or plan.command(msg["text"], quotes, datetime.now(timezone.utc)))
     if reply:
         return reply
     image = fetch(token, msg["file_id"]) if msg.get("file_id") else None

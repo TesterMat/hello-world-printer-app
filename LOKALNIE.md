@@ -118,6 +118,63 @@ Alpha Vantage: darmowy klucz pozwala tylko na 25 zapytań dziennie, czyli za ma�
 płatne plany zaczynają się od ok. 50 USD miesięcznie (sprawdź aktualny cennik). Dlatego ten widok
 korzysta z Yahoo.
 
+## WhatsApp
+
+Agent wysyła przez oficjalne WhatsApp Business Platform Cloud API firmy Meta. Nie używa WhatsApp Web.
+Potrzebne jest konto firmowe Meta (Meta Business) i numer telefonu nadawcy, który nie jest jednocześnie używany w zwykłej aplikacji WhatsApp.
+
+1. Na developers.facebook.com utwórz aplikację typu Business i dodaj produkt WhatsApp. Dostaniesz numer testowy albo podłączysz własny.
+2. W WhatsApp Manager utwórz szablon o nazwie `ri_alert`, język polski, kategoria „Utility”, treść:
+
+   ```
+   Rational Investor - {{1}}
+   {{2}}
+   Szczegóły: {{3}}
+   To informacja, nie rekomendacja inwestycyjna.
+   ```
+
+   Meta musi szablon zatwierdzić. Może też zmienić mu kategorię na marketingową, co zmienia cenę.
+3. Wpisz w `.env`: `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_TO` (Twój numer) i `APP_URL` (adres aplikacji do linków).
+4. Zgoda odbiorcy: odbiorcą jesteś Ty. Napisz ze swojego telefonu dowolną wiadomość na numer nadawcy - to Twoja zgoda (opt-in), której wymaga Meta.
+
+Co warto wiedzieć:
+
+- Szablon mieści krótki tekst w jednej linii, dlatego WhatsApp dostaje skrót i link do pełnej analizy w aplikacji. Pełna treść nadal idzie na Telegram i e-mail, jeśli są włączone.
+- Koszt: Meta liczy opłatę za każdą wiadomość szablonową, według kraju odbiorcy i kategorii szablonu. Aktualny cennik jest na stronie Meta „Pricing on the WhatsApp Business Platform” - sprawdź stawkę dla Polski przed włączeniem. Agent wyśle najwyżej `WHATSAPP_DAILY_LIMIT` wiadomości na dobę (domyślnie 30, z czego 5 jest zarezerwowanych dla alertów krytycznych).
+- `WHATSAPP_MIN_PRIORITY=OSTRZEŻENIE` zostawia na WhatsAppie tylko ostrzeżenia i alerty krytyczne.
+- Status „dostarczona” pojawia się tylko po potwierdzeniu od Meta. Do tego Meta musi móc wywołać adres `/api/whatsapp/webhook` Twojego agenta, czyli potrzebny jest tunel z internetu do portu panelu (np. Cloudflare Tunnel) oraz `WHATSAPP_APP_SECRET` i `WHATSAPP_VERIFY_TOKEN` w `.env`. Przez tunel agent odpowiada wyłącznie na ten jeden adres - reszta panelu i pytania do AI są z internetu zablokowane. Bez webhooka wiadomości wychodzą normalnie, tylko status zostaje na „przyjęta”.
+- Wysyłka, która się nie uda, jest ponawiana po 1, 5, 15 i 60 minutach. Historia i statusy są w zakładce Alerty.
+
+## Alerty zmian ceny
+
+Bez żadnych ustawień agent zgłasza zmianę obserwowanych spółek o 1, 3, 5, 10, 15 i 20% od poprzedniego zamknięcia - każdy próg raz na sesję, osobno dla wzrostu i spadku. Własne reguły dodajesz w Telegramie:
+
+| Komenda | Znaczenie |
+|---|---|
+| `/alert NVDA 5 1h` | zmiana o 5% w ciągu godziny (okresy: 1m, 5m, 15m, 1h, 1d, 3d, 7d, 30d, zamkniecie) |
+| `/alert NVDA 10 zakup 120` | 10% od Twojej ceny zakupu 120 |
+| `/alert NVDA 8 od 135` | 8% od własnej ceny odniesienia |
+| `/alert NVDA 15 szczyt` | 15% poniżej szczytu z 12 miesięcy |
+| `/alert NVDA cena 150` | dojście do ceny 150 |
+| `/alerty`, `/usunalert 3` | lista i usuwanie |
+
+Dopisek `wzrost` albo `spadek` ogranicza kierunek. Okresy minutowe i godzinowe wymagają cen na żywo (klucze Alpaca); agent nie zgaduje ceny sprzed okresu, jeśli nie miał wtedy odczytu.
+
+Alert ceny to etap pierwszy: skala, czas, źródło i „przyczyna nieustalona”. Przy zmianie od 3% agent w kolejnym cyklu dosyła etap drugi - analizę z dokumentów i wiadomości (wymaga klucza AI). Osobno przychodzą alerty zmiany modelowej wartości spółki (gdy zmienią się jej dane finansowe, nie kurs) oraz nowych debiutów i terminów wyników.
+
+## Priorytety
+
+- INFORMACJA - nowe fakty, odprawy, kalendarz.
+- OSTRZEŻENIE - zmiana ceny od 3%, sygnał skanera, zmiana wyceny.
+- KRYTYCZNE - Twój poziom kupna, zmiana ceny od 10%, zmiana wyceny od 20%, sygnał zmieniający wartość firmy z wysoką pewnością, awaria agenta. Omija godziny ciszy i limit częstotliwości.
+
+## Powiadomienia w przeglądarce (Web Push)
+
+1. `pip install pywebpush`, potem `python -m market_reporter.webpush` i przepisz trzy linie do `.env`.
+2. Otwórz panel lokalny, zakładka Alerty, przycisk „Włącz powiadomienia w tej przeglądarce”.
+
+Działa w przeglądarce, która otworzyła panel z Twojego komputera. Na telefon dociera tylko wtedy, gdy panel lokalny jest dla telefonu dostępny po HTTPS - prościej użyć Telegrama albo WhatsAppa.
+
 ## Godziny ciszy
 
 Wpisz w `.env` np. `QUIET_HOURS=23-7` (czas polski). Zwykłe alerty z nocy przyjdą rano jednym zestawieniem.

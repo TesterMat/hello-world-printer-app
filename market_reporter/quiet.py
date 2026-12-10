@@ -1,6 +1,7 @@
 """Godziny ciszy: w nocy zwykłe alerty czekają i rano przychodzą jako jedno zestawienie.
 
 Ustawienie w .env: QUIET_HOURS=23-7 (czas polski). Alerty pilne (Twój poziom kupna, problem agenta)
+i wszystkie o priorytecie KRYTYCZNE
 przechodzą od razu. Wstrzymane alerty są zapisane w pliku, więc nie giną przy restarcie.
 """
 from __future__ import annotations
@@ -51,11 +52,11 @@ def _save(path: Path, items: list[dict]) -> None:
 
 def wrap(send, path: Path, clock):
     """Zwraca funkcję wysyłającą, która respektuje godziny ciszy."""
-    def deliver(subject: str, text: str) -> None:
+    def deliver(subject: str, text: str, **kw) -> None:
         now = clock()
         with _lock:
             held = _load(path)
-            if is_quiet(now) and not subject.startswith(URGENT):
+            if is_quiet(now) and not subject.startswith(URGENT) and kw.get("priority") != "KRYTYCZNE":
                 if not any(h["subject"] == subject and h["text"] == text for h in held):  # bez powtórek
                     held.append({"time": now.isoformat(), "subject": subject, "text": text})
                     _save(path, held[-MAX_HELD:])
@@ -65,5 +66,5 @@ def wrap(send, path: Path, clock):
                 body = "\n\n———\n\n".join(f"{datetime.fromisoformat(h['time']).astimezone(config.PL_TZ):%H:%M} · {h['subject']}\n{h['text']}"
                                           for h in held)
                 send(f"Z nocy: {len(held)} wstrzymanych alertów", f"🌙 Alerty wstrzymane w godzinach ciszy ({len(held)}):\n\n{body}")
-        send(subject, text)
+        send(subject, text, **kw)
     return deliver
