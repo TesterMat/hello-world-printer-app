@@ -82,6 +82,21 @@ def refresh_slow(state: dict, now: datetime, force: bool = False) -> None:
         state["refreshed"]["calendar"] = now.isoformat()
 
 
+def us_session(now: datetime) -> dict:
+    """Godziny dzisiejszej sesji w USA (NYSE/Nasdaq) z kalendarza giełdowego, w tym święta i skrócone dni."""
+    try:
+        import exchange_calendars as xc
+        cal = xc.get_calendar("XNYS")
+        day = now.astimezone(config.NY_TZ).date().isoformat()
+        if not cal.is_session(day):
+            return {"date": day, "is_session": False}
+        return {"date": day, "is_session": True, "open": cal.session_open(day).isoformat(),
+                "close": cal.session_close(day).isoformat()}
+    except Exception as exc:
+        log.warning("Kalendarz sesji: %s", exc)
+        return {}
+
+
 def briefing_payload(now, quotes, state, news_by_section) -> dict:
     pl_today = now.astimezone(config.PL_TZ).date().isoformat()
     week = (now + timedelta(days=7)).isoformat()[:10]
@@ -122,6 +137,7 @@ def export(path: Path, now: datetime, quotes: dict, news_by_section: dict, state
         "alerts": state.get("alerts", []),
         "world": state.get("world"),
         "plan": plan.load(),
+        "session": us_session(now),
         "last_signal": state.get("scan", {}).get("last_signal"),
     }
     path.parent.mkdir(parents=True, exist_ok=True)

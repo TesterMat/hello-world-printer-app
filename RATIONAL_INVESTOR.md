@@ -191,3 +191,22 @@ python -m pytest market_reporter/tests
 | 74 Opportunity Scanner | nie | Zakładka „Świat” pozwala porównać spadki, ale nie ocenia jakości biznesu. |
 | 75 Contagion | częściowo | Skaner wymienia dostawców/konkurentów dotkniętych wydarzeniem i oznacza hipotezy. Brak mapy powiązań z danymi. |
 | 76 Decision Dashboard | tak | „Karta decyzji” w zakładce Decyzja i `/decyzja TICKER`; raport głosowy 15 s / 60 s / 3 min w „Morning Intelligence”. |
+
+## Rational Investor 5.0 – moduły 77–90 (stan)
+
+| Moduł | Stan | Co działa / czego brakuje |
+|---|---|---|
+| 77 Wykres liniowy/obszarowy | tak | Domyślnie linia z wypełnieniem, bez wskaźników technicznych; świece jako opcja. |
+| 78 Interwały i zakresy | częściowo | 1m, 5m, 15m, 30m, 1h (tylko panel lokalny, Yahoo, opóźnione; minutowe z ok. 5 dni), 1D, 1W, 1M z 10 lat; zakresy do MAX i własne daty. Brak 2h, 4h i „od IPO”. |
+| 79 Nawigacja | tak | Powiększanie, przesuwanie, gesty, kółko myszy, skala osi, pełny ekran, reset, kursor z ceną i datą, zapamiętany widok, skala liniowa/procentowa/logarytmiczna. Suwak zakresu zastąpiony polami dat. |
+| 80 Analiza zakresu | częściowo | Statystyki widocznego okresu (zmiana, maks., min., wolumen, obsunięcie, zwrot na tle porównywanych) i przycisk „Wyjaśnij ten wzrost lub spadek”. Zaznaczanie palcem = ustawienie widoku. |
+| 81 Wydarzenia na wykresie | częściowo | Numerowane punkty: dokumenty SEC, alerty skanera, wypowiedzi z RADARU, decyzje Fed. Tylko dla obserwowanych spółek i od chwili uruchomienia agenta. |
+| 82 Cena a wartość | częściowo | Linie: Twoje trzy scenariusze wyceny, poziomy kupna, średnia cena zakupu. Bez historycznej wartości (nie odtwarzamy jej wstecz). |
+| 83 Sesje | częściowo | Status sesji w USA z kalendarza giełdowego (święta, skrócone dni), premarket i after-hours. Brak godzin giełd spoza USA i godzin brokera. |
+| 84 Dane rynkowe | częściowo | Cena, zmiana, otwarcie, maks., min., wolumen, status danych; kapitalizacja i spread tylko dla obserwowanych spółek. |
+| 85 Porównanie | częściowo | Do 4 spółek lub indeksów na jednym wykresie, wspólny punkt startu. Tylko ceny (bez dywidend i wyników finansowych). |
+| 86 Panel spółki | częściowo | 4 zakładki zamiast 15: Notowania, Fakty, Wartość, Charlie. |
+| 87 Wykres na głos | tak | Wyjaśnienie okresu można odsłuchać (lektor urządzenia). |
+| 88 Replay historyczny | nie | – |
+| 89 Adaptive Market Intelligence | nie | – |
+| 90 Infrastruktura wykresów | częściowo | TradingView Lightweight Charts (licencja Apache 2.0, wymagane oznaczenie – jest na wykresie), pamięć podręczna 60 s, agregacja tygodni i miesięcy, brak interpolacji. Brak WebSocket (cena na żywo przez odpytywanie co sekundę). |

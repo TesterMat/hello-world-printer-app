@@ -84,7 +84,7 @@ def run_daemon_mode(args) -> int:
     site = root / "web" / "out"
     data = Path(args.data) if args.data != DEFAULT_DATA else (site / "data" / "latest.json" if site.is_dir() else Path(DEFAULT_DATA))
     if args.serve and site.is_dir():
-        daemon.serve(site, args.serve)
+        daemon.serve(site, args.serve, daemon.cached_state(Path(args.state).with_name("cycle_state.json")))
     has_channel = bool(os.environ.get("TELEGRAM_BOT_TOKEN") and os.environ.get("TELEGRAM_CHAT_ID")) or bool(os.environ.get("SMTP_HOST"))
     if not has_channel and not args.dry_run:
         log.warning("Brak TELEGRAM_BOT_TOKEN/TELEGRAM_CHAT_ID (ani SMTP) w .env - alerty będą tylko w tym oknie.")

@@ -13,7 +13,7 @@ export const QUESTIONS: [string, string, string][] = [
 const VOICE: [keyof NonNullable<NonNullable<Briefing["content"]>["glos"]>, string][] = [["s15", "15 sekund"], ["s60", "60 sekund"], ["s180", "3 minuty"]];
 
 /** Czyta tekst głosem przeglądarki (synteza mowy urządzenia, bez wysyłania danych). */
-function useSpeech() {
+export function useSpeech() {
   const [playing, setPlaying] = useState<string | null>(null);
   const [supported, setSupported] = useState(false);
   useEffect(() => { setSupported("speechSynthesis" in window); return () => { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); }; }, []);

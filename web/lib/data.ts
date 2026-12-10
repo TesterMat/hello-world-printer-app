@@ -61,6 +61,7 @@ export type Data = {
   quotes: Record<string, Quote>; rates: Record<string, Rate>; news: News[]; calendar: CalEvent[];
   explainers: Record<string, Explainer>; companies: Company[]; briefings: Briefing[]; alerts: Alert[];
   last_signal: Signal | null; world?: World | null; plan?: PlanLevel[];
+  session?: { date?: string; is_session?: boolean; open?: string; close?: string };
 };
 
 export function useData() {

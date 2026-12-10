@@ -426,3 +426,30 @@ def test_morning_intelligence_and_charlie_commands():
         "calendar": [{"ticker": "NVDA", "title": "Wyniki kwartalne: NVDA", "date": "2026-12-17T22:00:00+01:00"}]}
     f = charlie.focus("dlaczego nvda spada?", state)
     assert list(f) == ["NVDA"] and f["NVDA"]["srednia_zmiana_branzy_dzis_proc"] == -3.0 and f["NVDA"]["wydarzenia_w_kalendarzu"]
+
+
+def test_local_api_bars_and_range_events():
+    from market_reporter import api, charlie, world
+
+    assert "^NDX" in world.tickers() and "^NDX" not in world.stock_tickers()
+    calls = []
+
+    def fetcher(t, i):
+        calls.append((t, i))
+        return [[1765375800, 1.0, 2.0, 0.5, 1.5, 100]]
+    api._cache.clear()
+    assert api.bars("NVDA", "2m", fetcher)[0] == 400 and api.bars("ZZZZ", "5m", fetcher)[0] == 404
+    code, doc = api.bars("NVDA", "5m", fetcher, now=lambda: 1000.0)
+    assert code == 200 and doc["candles"][0][4] == 1.5 and "opóźnione" in doc["source"]
+    api.bars("NVDA", "5m", fetcher, now=lambda: 1030.0)      # z pamięci
+    api.bars("NVDA", "5m", fetcher, now=lambda: 1100.0)      # po minucie pobiera ponownie
+    assert len(calls) == 2
+    assert api.bars("AMD", "1m", lambda t, i: (_ for _ in ()).throw(OSError("x")))[0] == 502
+
+    state = {"companies": [{"ticker": "NVDA", "identity": {"filings": [
+        {"date": "2026-11-20", "form": "10-Q", "opis": "raport kwartalny", "url": "u"}, {"date": "2026-01-01", "form": "8-K", "url": "x"}]}}],
+        "alerts": [{"time": "2026-11-21T10:00:00+00:00", "text": "x", "signal": {"co_sie_wydarzylo": "kontrakt", "spolki": [{"ticker": "NVDA"}], "zrodla": ["z"]}},
+                   {"time": "2026-11-22T10:00:00+00:00", "text": "inna spółka", "signal": {"spolki": [{"ticker": "AMD"}]}}],
+        "calendar": [{"date": "2026-11-25T20:00:00+01:00", "title": "Decyzja Fed", "type": "fomc"}]}
+    ev = charlie.range_events("NVDA", "2026-11-01", "2026-11-30", state)
+    assert [e["rodzaj"] for e in ev] == ["dokument SEC", "alert agenta", "kalendarz"]

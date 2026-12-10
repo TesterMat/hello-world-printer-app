@@ -90,9 +90,13 @@ Bez żadnego klucza (Yahoo Finance: darmowe, opóźnione, odświeżane co 30 min
   odległość od szczytu z 12 miesięcy, średnie dla regionów i branż.
 - **Fundusze ETF pod lupą** – fundusze technologiczne ze zwrotem za miesiąc, kwartał i rok. Fundusze z USA
   zwykle nie są dostępne dla inwestora indywidualnego z UE; na liście są też odpowiedniki UCITS.
-- **Zakładka „Wykres”** – wykres świecowy (jak u brokera): świece dzienne z 2 lat, wolumen, średnie z 20, 50
-  i 200 sesji, zakresy 1M–2L, przesuwanie i powiększanie, linia Twojego poziomu kupna oraz – z kluczami
-  Alpaca – linia ceny na żywo.
+- **Zakładka „Spółka”** – panel jednej spółki. Wykres liniowy (świece jako opcja) z interwałami od 1 minuty
+  do miesiąca, zakresami do 10 lat i własnymi datami; powiększanie, przesuwanie, pełny ekran, skala procentowa
+  i logarytmiczna. Na wykresie: numerowane wydarzenia (dokumenty, alerty, wypowiedzi), Twoje scenariusze wyceny,
+  poziomy kupna, średnia cena zakupu i – z kluczami Alpaca – cena na żywo. Możesz nałożyć do 4 innych spółek lub
+  indeksów. Pod wykresem są liczby dla widocznego okresu i przycisk „Wyjaśnij ten wzrost lub spadek” (z odsłuchem).
+  Interwały minutowe i godzinne, wyjaśnienia oraz zakładka „Charlie” działają tylko w panelu lokalnym
+  (`http://localhost:8765/`), bo korzystają z agenta na Twoim komputerze.
 - **Kalendarz** – oprócz Fed i danych makro: terminy wyników kwartalnych wszystkich spółek z listy oraz
   nadchodzące debiuty giełdowe (IPO) z kalendarza Nasdaq. Terminy IPO są oczekiwane, nie pewne.
 - **Odprawy** (08:00, 13:00, 15:15, 16:00, 22:15) dostają skrót całego sektora: branże, największe ruchy, fundusze.

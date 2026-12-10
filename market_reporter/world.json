@@ -769,6 +769,30 @@
    "sector": "ETF",
    "type": "etf",
    "theme": "AI"
+  },
+  {
+   "ticker": "^NDX",
+   "name": "Nasdaq-100",
+   "country": "USA",
+   "region": "Indeks",
+   "sector": "Indeks",
+   "type": "index"
+  },
+  {
+   "ticker": "^GSPC",
+   "name": "S&P 500",
+   "country": "USA",
+   "region": "Indeks",
+   "sector": "Indeks",
+   "type": "index"
+  },
+  {
+   "ticker": "^SOX",
+   "name": "Indeks półprzewodników (PHLX)",
+   "country": "USA",
+   "region": "Indeks",
+   "sector": "Indeks",
+   "type": "index"
   }
  ]
 }

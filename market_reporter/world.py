@@ -62,7 +62,7 @@ def fetch() -> tuple[list[dict], list[str], dict]:
     import yfinance as yf
 
     uni = universe()
-    data = yf.download([c["ticker"] for c in uni], period="2y", interval="1d", progress=False,
+    data = yf.download([c["ticker"] for c in uni], period="10y", interval="1d", progress=False,
                        auto_adjust=False, group_by="ticker", threads=True)
     rows, missing, candles = [], [], {}
     for c in uni:
@@ -110,7 +110,7 @@ def update(now: datetime, state: dict, fetcher=fetch, chart_dir: Path | None = N
 def digest(state: dict) -> dict:
     """Skrót dla odprawy: średnie zmiany sektorów, największe ruchy dnia, zwroty funduszy."""
     rows = [r for r in (state.get("world") or {}).get("rows", []) if r.get("change_pct") is not None]
-    stocks = [r for r in rows if r.get("type") != "etf"]
+    stocks = [r for r in rows if not r.get("type")]
     if not stocks:
         return {}
     sectors: dict = {}
@@ -140,4 +140,4 @@ def quotes(state: dict) -> dict:
 
 def stock_tickers() -> list[str]:
     """Spółki (bez funduszy) - do kalendarza wyników."""
-    return [c["ticker"] for c in universe() if c.get("type") != "etf"]
+    return [c["ticker"] for c in universe() if not c.get("type")]

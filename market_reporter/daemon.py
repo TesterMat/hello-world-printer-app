@@ -6,7 +6,6 @@ Działa tylko wtedy, gdy komputer jest włączony, nie śpi i ma internet.
 """
 from __future__ import annotations
 
-import functools
 import http.server
 import logging
 import os
@@ -71,10 +70,10 @@ def cached_state(path: Path):
     return get
 
 
-def serve(directory: Path, port: int) -> None:
-    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(directory))
-    handler.log_message = lambda *a, **k: None  # type: ignore[method-assign]
-    srv = http.server.ThreadingHTTPServer(("127.0.0.1", port), handler)
+def serve(directory: Path, port: int, get_state=None) -> None:
+    from . import api
+
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", port), api.handler(str(directory), get_state or (lambda: {})))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     log.info("Panel lokalny: http://localhost:%d/", port)
 

@@ -23,7 +23,7 @@ export default function WorldPage() {
   const [sort, setSort] = useState<Sort>("Największe spadki dziś");
   const w = data?.world;
   if (!w?.rows?.length) return <Page title="Świat technologii"><Card><NoData what="notowania spółek z innych krajów pojawią się po pierwszym cyklu agenta" /></Card></Page>;
-  const stocks = w.rows.filter((r) => r.type !== "etf"), etfs = w.rows.filter((r) => r.type === "etf");
+  const stocks = w.rows.filter((r) => !r.type), etfs = w.rows.filter((r) => r.type === "etf");
   const regions = ["Wszystkie", ...Array.from(new Set(stocks.map((r) => r.region)))];
   const sectors = ["Wszystkie branże", ...Array.from(new Set(stocks.map((r) => r.sector)))];
   const rows = stocks.filter((r) => (region === "Wszystkie" || r.region === region) && (sector === "Wszystkie branże" || r.sector === sector)).sort(sorters[sort]);

@@ -1,0 +1,108 @@
+"""Lokalne API panelu (tylko 127.0.0.1): dane śróddzienne i pytania do Charliego.
+
+Klucze zostają po stronie agenta - przeglądarka dostaje tylko wyniki.
+"""
+from __future__ import annotations
+
+import http.server
+import json
+import logging
+import time
+import urllib.parse
+
+from . import charlie, config, world
+
+log = logging.getLogger(__name__)
+# interwał -> (interwał Yahoo, okres); Yahoo udostępnia dane minutowe tylko z ostatnich dni
+INTRADAY = {"1m": ("1m", "5d"), "5m": ("5m", "1mo"), "15m": ("15m", "1mo"), "30m": ("30m", "1mo"), "1h": ("60m", "6mo")}
+CACHE_SECONDS = 60
+_cache: dict = {}
+
+
+def known_tickers() -> set[str]:
+    return {t for g in config.TICKERS.values() for t in g} | world.tickers()
+
+
+def fetch_bars(ticker: str, interval: str) -> list[list]:
+    import yfinance as yf
+
+    yf_interval, period = INTRADAY[interval]
+    h = yf.Ticker(ticker).history(period=period, interval=yf_interval, auto_adjust=False)
+    return [[int(i.timestamp()), round(float(r["Open"]), 4), round(float(r["High"]), 4), round(float(r["Low"]), 4),
+             round(float(r["Close"]), 4), int(r["Volume"]) if r["Volume"] == r["Volume"] else 0]
+            for i, r in h.iterrows() if r["Close"] == r["Close"]]
+
+
+def bars(ticker: str, interval: str, fetcher=fetch_bars, now=time.time) -> tuple[int, dict]:
+    if interval not in INTRADAY:
+        return 400, {"error": "Nieobsługiwany interwał."}
+    if ticker not in known_tickers():
+        return 404, {"error": "Nieznany symbol."}
+    key = (ticker, interval)
+    hit = _cache.get(key)
+    if hit and now() - hit[0] < CACHE_SECONDS:
+        return 200, hit[1]
+    try:
+        candles = fetcher(ticker, interval)
+    except Exception as exc:
+        log.warning("Dane śróddzienne %s %s: %s", ticker, interval, exc)
+        return 502, {"error": "Brak zweryfikowanych danych: dostawca nie odpowiedział."}
+    doc = {"ticker": ticker, "interval": interval, "currency": world.currency(ticker),
+           "source": "Yahoo Finance (dane opóźnione)", "candles": candles}
+    _cache[key] = (now(), doc)
+    return 200, doc
+
+
+def handler(directory: str, get_state):
+    class Handler(http.server.SimpleHTTPRequestHandler):
+        def __init__(self, *a, **k):
+            super().__init__(*a, directory=directory, **k)
+
+        def log_message(self, *a, **k):  # bez logu każdego żądania
+            pass
+
+        def _json(self, code: int, doc: dict) -> None:
+            body = json.dumps(doc, ensure_ascii=False).encode("utf-8")
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_GET(self):
+            url = urllib.parse.urlparse(self.path)
+            if url.path == "/api/bars":
+                q = urllib.parse.parse_qs(url.query)
+                return self._json(*bars(q.get("t", [""])[0], q.get("i", [""])[0]))
+            if url.path == "/api/ping":
+                return self._json(200, {"ok": True})
+            return super().do_GET()
+
+        def do_POST(self):
+            if self.headers.get("Origin") and urllib.parse.urlparse(self.headers["Origin"]).hostname not in ("localhost", "127.0.0.1"):
+                return self._json(403, {"error": "Tylko z panelu lokalnego."})
+            try:
+                n = int(self.headers.get("Content-Length") or 0)
+                req = json.loads(self.rfile.read(min(n, 20000)).decode("utf-8")) if n else {}
+            except (ValueError, UnicodeDecodeError):
+                return self._json(400, {"error": "Niepoprawne żądanie."})
+            path = urllib.parse.urlparse(self.path).path
+            try:
+                if path == "/api/explain":
+                    t, d1, d2 = str(req.get("ticker", "")), str(req.get("from", ""))[:10], str(req.get("to", ""))[:10]
+                    if t not in known_tickers() or not d1 or not d2:
+                        return self._json(400, {"error": "Podaj spółkę i okres."})
+                    state = get_state()
+                    return self._json(200, {"text": charlie.explain_range(t, d1, d2, req.get("stats") or {}, state),
+                                            "events": charlie.range_events(t, d1, d2, state)})
+                if path == "/api/ask":
+                    q = str(req.get("question", "")).strip()[:2000]
+                    if not q:
+                        return self._json(400, {"error": "Wpisz pytanie."})
+                    return self._json(200, {"text": charlie.answer(q, get_state())})
+            except Exception as exc:
+                log.exception("API %s: %s", path, exc)
+                return self._json(500, {"error": "Błąd po stronie agenta - szczegóły w oknie programu."})
+            return self._json(404, {"error": "Nie ma takiego adresu."})
+    return Handler
