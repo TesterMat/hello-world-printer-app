@@ -13,18 +13,14 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "Rational Investor", statusBarStyle: "black-translucent" },
 };
 
-export const viewport: Viewport = { themeColor: "#0a0a0a", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#080d17", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="pl" className="h-full antialiased">
-      <body className="flex min-h-full flex-col">
-        <div className="mx-auto hidden w-full max-w-3xl items-center gap-2 px-3 pt-4 md:flex">
-          <span className="text-lg font-bold">🧠 Rational Investor</span>
-        </div>
-        <div className="hidden md:block"><Nav /></div>
+      <body className="flex min-h-full flex-col md:pl-56">
+        <Nav />
         {children}
-        <div className="md:hidden"><Nav /></div>
         <SW />
       </body>
     </html>

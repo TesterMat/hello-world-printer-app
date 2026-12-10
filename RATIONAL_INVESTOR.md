@@ -210,3 +210,12 @@ python -m pytest market_reporter/tests
 | 88 Replay historyczny | nie | – |
 | 89 Adaptive Market Intelligence | nie | – |
 | 90 Infrastruktura wykresów | częściowo | TradingView Lightweight Charts (licencja Apache 2.0, wymagane oznaczenie – jest na wykresie), pamięć podręczna 60 s, agregacja tygodni i miesięcy, brak interpolacji. Brak WebSocket (cena na żywo przez odpytywanie co sekundę). |
+
+## Projekt UX 5.0 (stan wdrożenia)
+
+Wdrożone: paleta (tło #080D17, panele #111827, karty #1E293B, cena niebieska, wartość fioletowa, wydarzenia
+bursztynowe), stały panel boczny na komputerze i dolny pasek na telefonie, pulpit z kapitałem, gotówką, ekspozycją
+i stanem monitoringu, panel spółki z 8 zakładkami (Notowania, Przegląd, Fakty, Wartość, Zarząd, Kalendarz,
+Moja pozycja, Charlie). Niewdrożone: zakładki pięciu filarów i konkurencji per spółka, podgląd PDF z cytatami,
+14 z 20 wykresów analitycznych (m.in. przychody/FCF, marże, zadłużenie, podaż pieniądza, sentyment),
+ekran ustawień, testy end-to-end, baza PostgreSQL i WebSocket.

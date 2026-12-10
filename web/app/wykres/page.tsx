@@ -10,8 +10,8 @@ import { Badge, Card, NoData, Page, Src } from "@/components/ui";
 import { Pills } from "@/components/fields";
 import { useLive } from "@/components/live";
 import { useSpeech } from "@/components/morning";
-import { BASE, big, num, pct, plTime, tone, useData, useStored } from "@/lib/data";
-import { useRadar } from "@/lib/radar";
+import { BASE, big, num, pct, plTime, tone, useData, useStored, type Data } from "@/lib/data";
+import { useRadar, type Radar } from "@/lib/radar";
 import { perShare, type Inputs, type Scenario } from "@/lib/valuation";
 import type { Portfolio } from "@/lib/tools";
 import {
@@ -28,7 +28,7 @@ const RANGE_DAYS: Record<string, number> = { "1D": 1, "5D": 5, "1M": 31, "3M": 9
 const COLORS = ["#fbbf24", "#34d399", "#c084fc", "#f472b6"];
 // Nazwa pliku wykresu tak, jak zapisuje ją agent (znaki spoza liter, cyfr, kropki i myślnika zamienia na "_").
 const chartUrl = (ticker: string) => `${BASE}/data/charts/${ticker.replace(/[^A-Za-z0-9.-]/g, "_")}.json`;
-const TABS = ["Notowania", "Fakty", "Wartość", "Charlie"] as const;
+const TABS = ["Notowania", "Przegląd", "Fakty", "Wartość", "Zarząd", "Kalendarz", "Moja pozycja", "Charlie"] as const;
 
 // Wykres pokazuje czas UTC, więc słupki śróddzienne przesuwamy o strefę przeglądarki (czas polski u użytkownika w Polsce).
 const disp = (t: Bar["t"]) => (typeof t === "number" ? t - new Date(t * 1000).getTimezoneOffset() * 60 : t) as Time;
@@ -201,7 +201,7 @@ function Inner() {
     const names = ["wycena: pesymistyczna", "wycena: bazowa", "wycena: optymistyczna"];
     return [
       ...levels.map((p) => ({ price: p, title: "Twój poziom kupna", color: "#22d3ee", dashed: true })),
-      ...overlay.values.map((p, i) => ({ price: p, title: names[i] || "wycena", color: i === 1 ? "#4ade80" : "#4ade8088", dashed: i !== 1 })),
+      ...overlay.values.map((p, i) => ({ price: p, title: names[i] || "wycena", color: i === 1 ? "#a78bfa" : "#a78bfa99", dashed: i !== 1 })),
       ...(overlay.avg ? [{ price: overlay.avg, title: "Twoja średnia cena zakupu", color: "#f472b6", dashed: false }] : []),
     ];
   }, [levels, overlay, compare.length, view.scale]);
@@ -349,6 +349,11 @@ function Inner() {
         </>
       )}
 
+      {tab === "Przegląd" && <Overview ticker={t} data={data} />}
+      {tab === "Zarząd" && <Management ticker={t} radar={radar} />}
+      {tab === "Kalendarz" && <Upcoming ticker={t} data={data} />}
+      {tab === "Moja pozycja" && <MyPosition ticker={t} price={price ?? null} cur={cur} />}
+
       {tab === "Fakty" && (
         <Card title="Historia udokumentowanych wydarzeń">
           {allEvents.length ? <EventList events={allEvents.slice().reverse().map((e, i) => ({ ...e, n: allEvents.length - i, time: "" }))} /> : <NoData what="wydarzenia dla tej spółki (agent zbiera je dla obserwowanych spółek od chwili uruchomienia)" />}
@@ -389,6 +394,79 @@ function Inner() {
         </Card>
       )}
     </Page>
+  );
+}
+
+function Overview({ ticker, data }: { ticker: string; data: Data | null }) {
+  const b = data?.briefings?.find((x) => x.content?.obserwowane_spolki?.some((s) => s.ticker === ticker));
+  const s = b?.content?.obserwowane_spolki.find((x) => x.ticker === ticker);
+  if (!b || !s) return <Card title="Przegląd"><NoData what="odprawy opisują tylko obserwowane spółki; dodaj tę spółkę do listy w pliku watchlist.json albo napisz do bota /decyzja TICKER" /></Card>;
+  return (
+    <Card title="Przegląd" right={<Src>{b.title}, {plTime(b.time)}</Src>}>
+      <div className="space-y-3 text-sm">
+        {s.co_sie_zmienilo && <div><div className="text-xs text-neutral-500">Co się zmieniło</div>{s.co_sie_zmienilo}</div>}
+        <div><div className="text-xs text-neutral-500">Fakty</div>{s.fakty}</div>
+        <div><div className="text-xs text-neutral-500">Wartość czy nastroje</div>{s.cena_czy_wartosc}</div>
+        {s.argumenty_za && <div><div className="font-semibold text-emerald-300">Argumenty za</div><ul className="list-disc pl-5">{s.argumenty_za.map((x, i) => <li key={i}>{x}</li>)}</ul></div>}
+        {s.argumenty_przeciw && <div><div className="font-semibold text-red-300">Argumenty przeciw</div><ul className="list-disc pl-5">{s.argumenty_przeciw.map((x, i) => <li key={i}>{x}</li>)}</ul></div>}
+        {s.brakujace_dane && <div className="text-amber-300">Brakuje: {s.brakujace_dane}</div>}
+      </div>
+    </Card>
+  );
+}
+
+function Management({ ticker, radar }: { ticker: string; radar: Radar | null }) {
+  const people = (radar?.people || []).filter((p) => p.companies?.includes(ticker));
+  const claims = (radar?.claims || []).filter((c) => c.ticker === ticker).slice(-12).reverse();
+  if (!people.length && !claims.length) return <Card title="Zarząd"><NoData what="wypowiedzi i deklaracje zarządu tej spółki (RADAR śledzi osoby związane z obserwowanymi spółkami)" /></Card>;
+  return (
+    <Card title="Zarząd: obietnice i rezultaty">
+      {people.length > 0 && <ul className="mb-3 space-y-1 text-sm">{people.map((p) => <li key={p.name}><b>{p.name}</b> <span className="text-neutral-400">– {p.role}, wypowiedzi: {p.wypowiedzi}, deklaracje: {p.deklaracje}</span></li>)}</ul>}
+      <ul className="divide-y divide-neutral-800 text-sm">
+        {claims.map((c) => (
+          <li key={c.id} className="py-2">
+            <div className="text-xs text-neutral-500">{c.data?.slice(0, 10)} · {c.osoba}{c.termin ? ` · termin: ${c.termin}` : ""}</div>
+            {c.tresc} <Badge kind={c.status === "spełniona" ? "ok" : c.status === "niespełniona" ? "bad" : "neutral"}>{c.status}</Badge>
+          </li>
+        ))}
+      </ul>
+      <Src>Deklaracja zarządu to nie fakt. Status zmienia się dopiero po potwierdzeniu w raporcie spółki. <Link className="text-sky-400" href="/radar/">Pełny RADAR →</Link></Src>
+    </Card>
+  );
+}
+
+function Upcoming({ ticker, data }: { ticker: string; data: Data | null }) {
+  const now = new Date().toISOString();
+  const ev = (data?.calendar || []).filter((e) => e.date >= now && (e.ticker === ticker || e.title.includes(ticker) || ["fomc", "cpi", "jobs", "ipo"].includes(e.type))).slice(0, 15);
+  return (
+    <Card title="Kalendarz: spółka, makro, IPO">
+      {ev.length ? (
+        <ul className="divide-y divide-neutral-800 text-sm">
+          {ev.map((e, i) => <li key={i} className="py-2"><span className="text-neutral-500">{plTime(e.date)}</span> – {e.title} <Badge kind={e.confirmed ? "ok" : "warn"}>{e.confirmed ? "potwierdzone" : "niepotwierdzone"}</Badge></li>)}
+        </ul>
+      ) : <NoData what="nadchodzące wydarzenia" />}
+      <Src>Godziny w czasie polskim. <Link className="text-sky-400" href="/kalendarz/">Pełny kalendarz →</Link></Src>
+    </Card>
+  );
+}
+
+function MyPosition({ ticker, price, cur }: { ticker: string; price: number | null; cur: string }) {
+  const [pos, setPos] = useState<Portfolio["positions"][number] | null>(null);
+  useEffect(() => {
+    try { const p = JSON.parse(localStorage.getItem("portfel") || "null") as Portfolio | null; setPos(p?.positions?.find((x) => x.ticker === ticker && x.qty > 0) || null); } catch { setPos(null); }
+  }, [ticker]);
+  if (!pos) return <Card title="Moja pozycja"><p className="text-sm text-neutral-400">Nie masz zapisanej pozycji w {ticker}. <Link className="text-sky-400" href="/portfel/">Dodaj w Portfelu →</Link></p></Card>;
+  const result = price != null ? (price - pos.avg) * pos.qty : null;
+  return (
+    <Card title="Moja pozycja">
+      <div className="grid grid-cols-2 gap-3 text-sm tabular-nums sm:grid-cols-4">
+        <div><div className="text-xs text-neutral-500">Liczba akcji</div>{num(pos.qty, 4)}</div>
+        <div><div className="text-xs text-neutral-500">Średnia cena zakupu</div>{num(pos.avg)} {pos.currency}</div>
+        <div><div className="text-xs text-neutral-500">Wartość teraz</div>{price != null ? `${num(price * pos.qty)} ${cur}` : "—"}</div>
+        <div><div className="text-xs text-neutral-500">Wynik przed kosztami</div><span className={tone(result)}>{result != null ? `${num(result)} (${pct((price! / pos.avg - 1) * 100, 1)})` : "—"}</span></div>
+      </div>
+      <Src>Wynik bez prowizji, kosztu wymiany walut i podatku – dokładny próg rentowności policzysz w <Link className="text-sky-400" href="/kalkulator/">Kalkulatorze</Link>. Dane pozycji są zapisane tylko w tej przeglądarce.</Src>
+    </Card>
   );
 }
 

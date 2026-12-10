@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { Badge, Card, Details, NoData, Page, Src, Stat } from "@/components/ui";
 import { useEffect, useState } from "react";
+import { CapitalRow } from "@/components/capital";
 import { LiveCard } from "@/components/live";
 import { MorningCard } from "@/components/morning";
 import { EvidenceList, VerdictBadge } from "@/components/value";
@@ -23,7 +24,8 @@ export default function Today() {
   useEffect(() => { setMine(Object.fromEntries(tkey.split(",").filter(Boolean).map((t) => [t, userValue(t)]))); }, [tkey]);
   const verdicts = tickers.map((t) => verdictFor(t, data, radar, mine[t] ?? null));
   return (
-    <Page title="Dzisiaj">
+    <Page title="Pulpit">
+      <CapitalRow data={data} />
       <LiveCard />
       <MorningCard data={data} />
       <Card title="Wartość czy emocje?">
