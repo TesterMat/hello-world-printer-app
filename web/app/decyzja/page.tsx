@@ -2,7 +2,8 @@
 import { useState } from "react";
 import { Badge, Card, Details, Page, Src } from "@/components/ui";
 import { Num } from "@/components/fields";
-import { num, plTime, useStored } from "@/lib/data";
+import { Dossier } from "@/components/dossier";
+import { num, plTime, useData, useStored } from "@/lib/data";
 
 const CHECKS = [
   "Rozumiem model biznesowy – umiem wyjaśnić, na czym firma zarabia.",
@@ -31,6 +32,7 @@ export default function DecisionPage() {
   const [draft, setDraft] = useStored<typeof BLANK>("decyzja-draft", BLANK);
   const [journal, setJournal] = useStored<Entry[]>("dziennik", []);
   const [msg, setMsg] = useState("");
+  const { data } = useData();
   const done = checks.filter(Boolean).length;
   const missing = CHECKS.filter((_, i) => !checks[i]);
   const trade = draft.decision.startsWith("Rozważam");
@@ -49,6 +51,7 @@ export default function DecisionPage() {
   };
   return (
     <Page title="Decyzja">
+      <Dossier data={data} />
       <Card title="Filtr nieracjonalnych decyzji" right={<Badge kind={done === CHECKS.length ? "ok" : "warn"}>{done}/{CHECKS.length}</Badge>}>
         <p className="mb-2 text-xs text-neutral-400">Nie chodzi o to, ile mądrych decyzji podejmiesz, tylko ilu głupich unikniesz.</p>
         <ul className="divide-y divide-neutral-800">

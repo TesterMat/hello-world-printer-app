@@ -101,6 +101,11 @@ Listę spółek i funduszy zmieniasz w `market_reporter/world.json` (symbole w f
 `2330.TW`). Symbol bez danych jest pomijany i wypisany na dole zakładki „Świat”.
 Poziom kupna działa dla całej listy: `/kup SAP.DE 180` (cena w walucie giełdy).
 
+**Poranny raport (Morning Intelligence).** O 08:00 odprawa odpowiada na 9 pytań (świat, decyzje państw,
+kapitał, technologia, kontrakty, IPO, Twoje spółki, wartość, błędy) i ma wersję do odsłuchu: 15 s, 60 s, 3 min
+(czyta lektor Twojego telefonu lub przeglądarki). Zakładka „Decyzja” ma „Kartę decyzji” z argumentami za i przeciw.
+Komendy do bota: `/dlaczego NVDA` (skąd ruch kursu), `/decyzja ANT` (karta decyzji na żądanie).
+
 **Czy kupić jutro rano?** Wieczorem napisz do bota `/pelny ANT` – dostaniesz fakty, ryzyka i scenariusze.
 Przejdź listę kontrolną w zakładce „Decyzja”, a jeśli chcesz kupić taniej niż dziś, ustaw `/kup ANT 110`.
 Agent nie powie „kup” ani „nie kupuj” – decyzja jest Twoja.

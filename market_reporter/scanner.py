@@ -93,6 +93,11 @@ Zasady:
   katalizatorze potwierdzonym ruchem cen. Zaznacz, jeśli wydarzenie może być już w cenie.
 - Pięć filarów (polityka, kapitał, technologia, ekonomia, psychologia): opisz wpływ tylko tam, gdzie dane go pokazują.
   Filar bez dowodów zostaw pusty. Sektor technologii i AI jest priorytetem.
+- Debiuty (IPO): w "co_sie_wydarzylo" nazwij status: plotka, deklaracja zarządu, oficjalne zgłoszenie (S-1/F-1),
+  potwierdzony termin, odroczenie albo anulowanie. Doniesienie prasowe bez dokumentu to plotka. Oddzielaj sprzedaż
+  istniejących akcji od emisji nowych. Nie podawaj wyceny ani danych finansowych, których nie ma w źródle.
+- Efekt łańcuchowy: jeśli wydarzenie u jednej spółki dotyka dostawców, klientów lub konkurentów, wymień ich
+  w "spolki" i w "dlaczego" zaznacz, czy powiązanie wynika ze źródła, czy jest hipotezą.
 - Kontrakty: wartość kontraktu to nie zysk. Rozróżnij list intencyjny, umowę ramową, podpisany kontrakt,
   maksymalny limit zamówień i faktyczne przychody. Kwotę podaj tylko, jeśli jest w nagłówku. Wypisz, czego nie wiemy.
 - Brak związku przyczynowego tylko na podstawie zbieżności w czasie.

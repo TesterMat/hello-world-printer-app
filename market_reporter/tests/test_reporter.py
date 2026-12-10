@@ -396,3 +396,33 @@ def test_ipo_calendar_parsing():
     months = []
     got = ce._ipos(datetime(2026, 12, 31, tzinfo=timezone.utc), get=lambda url: months.append(url[-7:]) or doc)
     assert months == ["2026-12", "2027-01"] and len(got) == 1  # bez duplikatów między miesiącami
+
+
+def test_morning_intelligence_and_charlie_commands():
+    from market_reporter import briefing, charlie
+
+    assert set(briefing.SCHEMA["properties"]["dziewiec_pytan"]["required"]) == set(briefing.QUESTIONS) and len(briefing.QUESTIONS) == 9
+    b = {"co_musze_wiedziec": ["a"], "zmiany_od_poprzedniego": "z", "wydarzenia_gospodarcze": "w",
+         "obserwowane_spolki": [{"ticker": "ANT", "fakty": "f", "cena_czy_wartosc": "cena", "co_sie_zmienilo": "nic",
+                                 "argumenty_za": ["rosną przychody"], "argumenty_przeciw": ["wysoka cena"],
+                                 "czy_dane_wystarczaja": "częściowo", "brakujace_dane": "marże"}],
+         "sektor_i_dolar": "s", "czynniki_wzrostowe": [], "czynniki_spadkowe": [], "najwieksze_ryzyka": [],
+         "scenariusze": [], "brakujace_informacje": [],
+         "dziewiec_pytan": {**{k: "odp" for k in briefing.QUESTIONS}, "ipo": ""}, "jutro": "CPI o 14:30",
+         "glos": {"s15": "a", "s60": "b", "s180": "c"}}
+    text = briefing.to_text("Raport poranny", "08:00", b, {})
+    assert "Jakie zbliżają się IPO?\nBrak zweryfikowanych danych" in text and "przeciw: wysoka cena" in text
+    assert "czy dane wystarczają do decyzji: częściowo" in text and "CPI o 14:30" in text
+    old = {k: v for k, v in b.items() if k not in ("dziewiec_pytan", "jutro", "glos")}
+    old["obserwowane_spolki"] = [{"ticker": "ANT", "fakty": "f", "cena_czy_wartosc": "cena"}]
+    assert "ANT" in briefing.to_text("x", "y", old, {})  # starsze odprawy bez nowych pól dalej się wyświetlają
+
+    assert charlie.parse_command("/dlaczego NVDA") == ("dlaczego", "NVDA")
+    assert charlie.parse_command("/decyzja ANT") == ("decyzja", "ANT")
+    state = {"world": {"rows": [
+        {"ticker": "NVDA", "name": "Nvidia", "country": "USA", "sector": "Półprzewodniki", "currency": "USD", "price": 100.0,
+         "change_pct": -5.0, "from_peak": -20.0},
+        {"ticker": "AMD", "name": "AMD", "country": "USA", "sector": "Półprzewodniki", "currency": "USD", "price": 50.0, "change_pct": -1.0}]},
+        "calendar": [{"ticker": "NVDA", "title": "Wyniki kwartalne: NVDA", "date": "2026-12-17T22:00:00+01:00"}]}
+    f = charlie.focus("dlaczego nvda spada?", state)
+    assert list(f) == ["NVDA"] and f["NVDA"]["srednia_zmiana_branzy_dzis_proc"] == -3.0 and f["NVDA"]["wydarzenia_w_kalendarzu"]

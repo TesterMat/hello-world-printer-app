@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Badge, Card, Details, NoData, Page, Src, Stat } from "@/components/ui";
 import { useEffect, useState } from "react";
 import { LiveCard } from "@/components/live";
+import { MorningCard } from "@/components/morning";
 import { EvidenceList, VerdictBadge } from "@/components/value";
 import { num, pct, plTime, tone, useData } from "@/lib/data";
 import { useRadar } from "@/lib/radar";
@@ -24,6 +25,7 @@ export default function Today() {
   return (
     <Page title="Dzisiaj">
       <LiveCard />
+      <MorningCard data={data} />
       <Card title="Wartość czy emocje?">
         <p className="mb-3 text-xs text-neutral-400">Najważniejsze pytanie: czy zmieniła się wartość przedsiębiorstwa, czy tylko emocje ludzi, którzy handlują jego akcjami?</p>
         {verdicts.length ? (

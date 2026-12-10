@@ -174,3 +174,20 @@ python -m market_reporter --mode cycle --dry-run --force --briefing morning --da
 cd web && npm install && npm run build && npx serve out   # lub: npm run dev
 python -m pytest market_reporter/tests
 ```
+
+## Rational Investor 4.0 – moduły 65–76 (stan)
+
+| Moduł | Stan | Co działa / czego brakuje |
+|---|---|---|
+| 65 IPO Radar | częściowo | Kalendarz nadchodzących debiutów (Nasdaq) + wiadomości o IPO z oceną statusu (plotka / zgłoszenie / termin / odroczenie). Brak śledzenia samych dokumentów S-1/F-1 i roadshow. |
+| 66 Pre-IPO | nie | Brak wiarygodnego darmowego źródła danych o spółkach prywatnych; tylko nagłówki o rundach finansowania. |
+| 67 Wycena IPO | nie | Wymaga automatycznego czytania prospektów. |
+| 68 Post-IPO | częściowo | Dla obserwowanych spółek: dokumenty SEC, wyniki, alerty; lock-upy i free float tylko z kalkulatora i danych Yahoo. |
+| 69 Daily Decision Briefing | tak | Odprawy: co się zmieniło, argumenty za i przeciw, czy dane wystarczają – dla każdej obserwowanej spółki. Bez portfela i horyzontu (są tylko w przeglądarce). |
+| 70 Tomorrow Intelligence | tak | Pole „Najbliższa sesja” w każdej odprawie, w tym wieczornej 22:15 i porannej 08:00. |
+| 71 Why Is This Stock Moving | częściowo | `/dlaczego TICKER` w Telegramie: zmiany dzień/miesiąc/kwartał/rok, tło branży, wydarzenia. Brak okresów 5 min, 1 h, 5 lat i dowolnych dat. |
+| 72 Attribution | nie | – |
+| 73 Expectations vs Reality | częściowo | Reverse DCF i konsensus z Yahoo w danych spółek; brak osobnego silnika rewizji prognoz. |
+| 74 Opportunity Scanner | nie | Zakładka „Świat” pozwala porównać spadki, ale nie ocenia jakości biznesu. |
+| 75 Contagion | częściowo | Skaner wymienia dostawców/konkurentów dotkniętych wydarzeniem i oznacza hipotezy. Brak mapy powiązań z danymi. |
+| 76 Decision Dashboard | tak | „Karta decyzji” w zakładce Decyzja i `/decyzja TICKER`; raport głosowy 15 s / 60 s / 3 min w „Morning Intelligence”. |

@@ -12,7 +12,7 @@ export type News = {
   section: string; title: string; link: string; source: string; published: string; key: string; verification: string;
 };
 export type CalEvent = {
-  date: string; title: string; type: string; source: string; url: string; confirmed: boolean; note?: string;
+  date: string; title: string; type: string; source: string; url: string; confirmed: boolean; note?: string; ticker?: string;
 };
 export type Explainer = { co: string; dlaczego: string; mechanizm: string; wzrost: string; spadek: string; w_cenie: string; obserwuj: string };
 export type Filing = { form: string; opis: string; date: string; url: string };
@@ -36,7 +36,9 @@ export type Briefing = {
   id: string; slot: string; title: string; time: string; text: string;
   content: null | {
     co_musze_wiedziec: string[]; zmiany_od_poprzedniego: string; wydarzenia_gospodarcze: string;
-    obserwowane_spolki: { ticker: string; fakty: string; cena_czy_wartosc: string }[];
+    obserwowane_spolki: { ticker: string; fakty: string; cena_czy_wartosc: string; co_sie_zmienilo?: string; argumenty_za?: string[];
+      argumenty_przeciw?: string[]; czy_dane_wystarczaja?: string; brakujace_dane?: string }[];
+    dziewiec_pytan?: Record<string, string>; jutro?: string; glos?: { s15: string; s60: string; s180: string };
     sektor_i_dolar: string; czynniki_wzrostowe: string[]; czynniki_spadkowe: string[]; najwieksze_ryzyka: string[];
     scenariusze: { nazwa: string; opis: string; co_by_go_potwierdzilo: string }[]; brakujace_informacje: string[];
   };

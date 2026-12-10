@@ -44,6 +44,13 @@ NEWS_QUERIES = {
         "EU AI Act OR AI regulation",
         "Taiwan semiconductor geopolitics",
     ],
+    "Debiuty technologiczne (IPO)": [
+        "tech IPO files S-1 OR F-1",
+        "technology IPO pricing OR roadshow OR price range",
+        "IPO postponed OR withdrawn technology company",
+        "AI startup funding round valuation",
+        "semiconductor OR cybersecurity IPO",
+    ],
 }
 
 # Dodatkowe kanały RSS (bez klucza API)
