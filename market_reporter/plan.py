@@ -11,7 +11,7 @@ import threading
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from . import config
+from . import config, world
 
 _lock = threading.Lock()
 REARM = 1.03          # poziom uzbraja się ponownie, gdy kurs wróci 3% powyżej niego
@@ -39,7 +39,7 @@ def save(levels: list[dict]) -> None:
 
 
 def known_tickers() -> set[str]:
-    return {t for group in config.TICKERS.values() for t in group}
+    return {t for group in config.TICKERS.values() for t in group} | world.tickers()
 
 
 def _num(s: str) -> float | None:
@@ -68,7 +68,7 @@ def command(text: str, quotes: dict, now: datetime) -> str | None:
                 q = quotes.get(lv["ticker"], {}).get("price")
                 dist = f", kurs {q:.2f} ({(q / lv['cena'] - 1) * 100:+.1f}% od poziomu)" if q else ""
                 amt = f", {lv['kwota_pln']:.0f} zł" if lv.get("kwota_pln") else ""
-                rows.append(f"• {lv['ticker']} ≤ {lv['cena']:.2f} USD{amt}{dist}{'' if lv.get('armed', True) else ' - już zgłoszony'}")
+                rows.append(f"• {lv['ticker']} ≤ {lv['cena']:.2f} {world.currency(lv['ticker'])}{amt}{dist}{'' if lv.get('armed', True) else ' - już zgłoszony'}")
             return "Twój plan kupna:\n" + "\n".join(rows) + "\n\nUsuwanie: /usun ANT 110"
         if len(parts) < 3:
             return "Podaj ticker i cenę, np. /kup ANT 110 10000 albo /usun ANT 110."
@@ -77,7 +77,8 @@ def command(text: str, quotes: dict, now: datetime) -> str | None:
             return "Nie rozumiem ceny. Przykład: /kup ANT 110 10000"
         if cmd == "/kup":
             if ticker not in known_tickers():
-                return f"Nie śledzę notowań {ticker}. Śledzone: {', '.join(sorted(t for t in known_tickers() if t.isalpha()))}."
+                return f"Nie śledzę notowań {ticker}. Lista spółek jest w zakładce Świat (symbole jak tam, np. NVDA, SAP.DE, 2330.TW)."
+            cur = world.currency(ticker)
             amount = _num(parts[3]) if len(parts) > 3 else None
             levels = [lv for lv in levels if not (lv["ticker"] == ticker and abs(lv["cena"] - price) < 1e-9)]
             levels.append({"ticker": ticker, "cena": price, "kwota_pln": amount, "dodano": now.isoformat(), "armed": True})
@@ -85,9 +86,9 @@ def command(text: str, quotes: dict, now: datetime) -> str | None:
             q = quotes.get(ticker, {}).get("price")
             where = ""
             if q:
-                where = (f" Teraz kurs to {q:.2f} USD, czyli do poziomu brakuje {(1 - price / q) * 100:.1f}% spadku."
-                         if q > price else f" Uwaga: kurs ({q:.2f} USD) już jest na tym poziomie lub niżej - dam znać przy najbliższym skanie.")
-            return (f"Zapisane: dam znać, gdy {ticker} spadnie do {price:.2f} USD lub niżej.{where}\n"
+                where = (f" Teraz kurs to {q:.2f} {cur}, czyli do poziomu brakuje {(1 - price / q) * 100:.1f}% spadku."
+                         if q > price else f" Uwaga: kurs ({q:.2f} {cur}) już jest na tym poziomie lub niżej - dam znać przy najbliższym skanie.")
+            return (f"Zapisane: dam znać, gdy {ticker} spadnie do {price:.2f} {cur} lub niżej.{where}\n"
                     "Przy alercie napiszę też, dlaczego spadło. Niższa cena sama w sobie nie znaczy, że kurs odbije.")
         before = len(levels)
         levels = [lv for lv in levels if not (lv["ticker"] == ticker and abs(lv["cena"] - price) < 1e-9)]
@@ -134,22 +135,22 @@ def _peak(ticker: str, state: dict, price: float) -> float:
 
 def buy_alert(lv: dict, quotes: dict, state: dict, now: datetime) -> str:
     t, q = lv["ticker"], quotes[lv["ticker"]]
-    price = q["price"]
+    price, cur = q["price"], q.get("currency", "USD")
     lines = [f"🛒 TWÓJ POZIOM KUPNA: {t}",
-             f"Kurs {price:.2f} USD, Twój poziom {lv['cena']:.2f} USD.",
+             f"Kurs {price:.2f} {cur}, Twój poziom {lv['cena']:.2f} {cur}.",
              (f"Cena na żywo: {q['source']}. Przed zleceniem i tak porównaj z ceną u brokera."
               if "Yahoo" not in q.get("source", "Yahoo") else
               "Notowania są opóźnione ok. 15 min - sprawdź aktualną cenę u brokera.")]
     ctx = []
     if q.get("change_pct") is not None:
         ctx.append(f"dziś {q['change_pct']:+.1f}%")
-    peak = _peak(t, state, price)
+    peak = max(_peak(t, state, price), q.get("peak") or 0)
     if peak > price:
-        ctx.append(f"{(price / peak - 1) * 100:.0f}% od szczytu z 12 mies. ({peak:.2f} USD)")
+        ctx.append(f"{(price / peak - 1) * 100:.0f}% od szczytu z 12 mies. ({peak:.2f} {cur})")
     if ctx:
         lines.append("Zmiana: " + ", ".join(ctx) + ".")
     fx = quotes.get("USDPLN=X", {}).get("price")
-    if lv.get("kwota_pln") and fx:
+    if lv.get("kwota_pln") and fx and cur == "USD":
         lines.append(f"Plan: {lv['kwota_pln']:.0f} zł ≈ {lv['kwota_pln'] / fx / price:.2f} akcji przy USD/PLN {fx:.4f} (przed kosztami).")
     lines += _why(t, state, now)
     model = state.get("radar", {}).get("models", {}).get(t, {}).get("wycena_na_akcje")
@@ -157,7 +158,7 @@ def buy_alert(lv: dict, quotes: dict, state: dict, now: datetime) -> str:
         lines += ["", f"Wycena z modelu agenta (założenia przykładowe): {model:.2f} USD - cena jest {abs(price / model - 1) * 100:.0f}% "
                       f"{'powyżej' if price > model else 'poniżej'}."]
     lines += ["", "To przypomnienie o Twoim planie, nie rekomendacja. Dojście do poziomu nie oznacza, że kurs odbije.",
-              f"Pełna analiza: napisz /pelny {t}. Poziom zgłoszę ponownie, gdy kurs najpierw wróci powyżej {lv['cena'] * REARM:.2f} USD."]
+              f"Pełna analiza: napisz /pelny {t}. Poziom zgłoszę ponownie, gdy kurs najpierw wróci powyżej {lv['cena'] * REARM:.2f} {cur}."]
     return "\n".join(lines)
 
 

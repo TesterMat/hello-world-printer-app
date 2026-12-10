@@ -11,7 +11,7 @@ import logging
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from . import (briefing, calendar_events, config, fundamentals, market, news, plan, scanner, sec)
+from . import (briefing, calendar_events, config, fundamentals, market, news, plan, scanner, sec, world)
 from .radar import run as radar
 
 log = logging.getLogger(__name__)
@@ -118,6 +118,7 @@ def export(path: Path, now: datetime, quotes: dict, news_by_section: dict, state
         "companies": state.get("companies", []),
         "briefings": state.get("briefings", []),
         "alerts": state.get("alerts", []),
+        "world": state.get("world"),
         "last_signal": state.get("scan", {}).get("last_signal"),
     }
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -144,7 +145,8 @@ def run(now: datetime, state: dict, deliver, data_path: Path, force_slot: str | 
 
     # 1b. plan kupna użytkownika i progi spadku od szczytu (działają całą dobę, bez AI)
     try:
-        for subject, text in plan.check(now, quotes, state):
+        world.update(now, state)
+        for subject, text in plan.check(now, {**world.quotes(state), **quotes}, state):
             deliver(subject, text)
             state["alerts"] = ([{"time": now.isoformat(), "text": text, "signal": None}] + state.get("alerts", []))[:MAX_ALERTS]
     except Exception as exc:

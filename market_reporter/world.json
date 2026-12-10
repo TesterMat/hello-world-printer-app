@@ -1,0 +1,437 @@
+{
+ "_opis": "Spółki technologiczne z różnych krajów do widoku 'Świat'. Symbole w formacie Yahoo Finance (końcówka = giełda). Ceny w walucie lokalnej. Listę możesz dowolnie zmieniać; symbol bez danych jest pomijany i wypisywany w logu.",
+ "companies": [
+  {
+   "ticker": "AAPL",
+   "name": "Apple",
+   "country": "USA",
+   "region": "Ameryka Północna"
+  },
+  {
+   "ticker": "MSFT",
+   "name": "Microsoft",
+   "country": "USA",
+   "region": "Ameryka Północna"
+  },
+  {
+   "ticker": "NVDA",
+   "name": "Nvidia",
+   "country": "USA",
+   "region": "Ameryka Północna"
+  },
+  {
+   "ticker": "GOOGL",
+   "name": "Alphabet",
+   "country": "USA",
+   "region": "Ameryka Północna"
+  },
+  {
+   "ticker": "AMZN",
+   "name": "Amazon",
+   "country": "USA",
+   "region": "Ameryka Północna"
+  },
+  {
+   "ticker": "META",
+   "name": "Meta",
+   "country": "USA",
+   "region": "Ameryka Północna"
+  },
+  {
+   "ticker": "ANT",
+   "name": "Anthropic",
+   "country": "USA",
+   "region": "Ameryka Północna"
+  },
+  {
+   "ticker": "TSLA",
+   "name": "Tesla",
+   "country": "USA",
+   "region": "Ameryka Północna"
+  },
+  {
+   "ticker": "AVGO",
+   "name": "Broadcom",
+   "country": "USA",
+   "region": "Ameryka Północna"
+  },
+  {
+   "ticker": "ORCL",
+   "name": "Oracle",
+   "country": "USA",
+   "region": "Ameryka Północna"
+  },
+  {
+   "ticker": "AMD",
+   "name": "AMD",
+   "country": "USA",
+   "region": "Ameryka Północna"
+  },
+  {
+   "ticker": "INTC",
+   "name": "Intel",
+   "country": "USA",
+   "region": "Ameryka Północna"
+  },
+  {
+   "ticker": "QCOM",
+   "name": "Qualcomm",
+   "country": "USA",
+   "region": "Ameryka Północna"
+  },
+  {
+   "ticker": "MU",
+   "name": "Micron",
+   "country": "USA",
+   "region": "Ameryka Północna"
+  },
+  {
+   "ticker": "AMAT",
+   "name": "Applied Materials",
+   "country": "USA",
+   "region": "Ameryka Północna"
+  },
+  {
+   "ticker": "LRCX",
+   "name": "Lam Research",
+   "country": "USA",
+   "region": "Ameryka Północna"
+  },
+  {
+   "ticker": "KLAC",
+   "name": "KLA",
+   "country": "USA",
+   "region": "Ameryka Północna"
+  },
+  {
+   "ticker": "CRM",
+   "name": "Salesforce",
+   "country": "USA",
+   "region": "Ameryka Północna"
+  },
+  {
+   "ticker": "ADBE",
+   "name": "Adobe",
+   "country": "USA",
+   "region": "Ameryka Północna"
+  },
+  {
+   "ticker": "NOW",
+   "name": "ServiceNow",
+   "country": "USA",
+   "region": "Ameryka Północna"
+  },
+  {
+   "ticker": "PLTR",
+   "name": "Palantir",
+   "country": "USA",
+   "region": "Ameryka Północna"
+  },
+  {
+   "ticker": "SNOW",
+   "name": "Snowflake",
+   "country": "USA",
+   "region": "Ameryka Północna"
+  },
+  {
+   "ticker": "IBM",
+   "name": "IBM",
+   "country": "USA",
+   "region": "Ameryka Północna"
+  },
+  {
+   "ticker": "CSCO",
+   "name": "Cisco",
+   "country": "USA",
+   "region": "Ameryka Północna"
+  },
+  {
+   "ticker": "ANET",
+   "name": "Arista Networks",
+   "country": "USA",
+   "region": "Ameryka Północna"
+  },
+  {
+   "ticker": "DELL",
+   "name": "Dell",
+   "country": "USA",
+   "region": "Ameryka Północna"
+  },
+  {
+   "ticker": "NFLX",
+   "name": "Netflix",
+   "country": "USA",
+   "region": "Ameryka Północna"
+  },
+  {
+   "ticker": "SHOP",
+   "name": "Shopify",
+   "country": "Kanada",
+   "region": "Ameryka Północna"
+  },
+  {
+   "ticker": "ASML.AS",
+   "name": "ASML",
+   "country": "Holandia",
+   "region": "Europa"
+  },
+  {
+   "ticker": "ASM.AS",
+   "name": "ASM International",
+   "country": "Holandia",
+   "region": "Europa"
+  },
+  {
+   "ticker": "BESI.AS",
+   "name": "BE Semiconductor",
+   "country": "Holandia",
+   "region": "Europa"
+  },
+  {
+   "ticker": "ADYEN.AS",
+   "name": "Adyen",
+   "country": "Holandia",
+   "region": "Europa"
+  },
+  {
+   "ticker": "SAP.DE",
+   "name": "SAP",
+   "country": "Niemcy",
+   "region": "Europa"
+  },
+  {
+   "ticker": "IFX.DE",
+   "name": "Infineon",
+   "country": "Niemcy",
+   "region": "Europa"
+  },
+  {
+   "ticker": "STMPA.PA",
+   "name": "STMicroelectronics",
+   "country": "Francja/Włochy",
+   "region": "Europa"
+  },
+  {
+   "ticker": "DSY.PA",
+   "name": "Dassault Systèmes",
+   "country": "Francja",
+   "region": "Europa"
+  },
+  {
+   "ticker": "CAP.PA",
+   "name": "Capgemini",
+   "country": "Francja",
+   "region": "Europa"
+  },
+  {
+   "ticker": "ARM",
+   "name": "Arm Holdings",
+   "country": "Wielka Brytania",
+   "region": "Europa"
+  },
+  {
+   "ticker": "NOKIA.HE",
+   "name": "Nokia",
+   "country": "Finlandia",
+   "region": "Europa"
+  },
+  {
+   "ticker": "ERIC-B.ST",
+   "name": "Ericsson",
+   "country": "Szwecja",
+   "region": "Europa"
+  },
+  {
+   "ticker": "SPOT",
+   "name": "Spotify",
+   "country": "Szwecja",
+   "region": "Europa"
+  },
+  {
+   "ticker": "CDR.WA",
+   "name": "CD Projekt",
+   "country": "Polska",
+   "region": "Europa"
+  },
+  {
+   "ticker": "2330.TW",
+   "name": "TSMC",
+   "country": "Tajwan",
+   "region": "Azja"
+  },
+  {
+   "ticker": "2317.TW",
+   "name": "Hon Hai (Foxconn)",
+   "country": "Tajwan",
+   "region": "Azja"
+  },
+  {
+   "ticker": "2454.TW",
+   "name": "MediaTek",
+   "country": "Tajwan",
+   "region": "Azja"
+  },
+  {
+   "ticker": "005930.KS",
+   "name": "Samsung Electronics",
+   "country": "Korea Płd.",
+   "region": "Azja"
+  },
+  {
+   "ticker": "000660.KS",
+   "name": "SK Hynix",
+   "country": "Korea Płd.",
+   "region": "Azja"
+  },
+  {
+   "ticker": "035420.KS",
+   "name": "Naver",
+   "country": "Korea Płd.",
+   "region": "Azja"
+  },
+  {
+   "ticker": "6758.T",
+   "name": "Sony",
+   "country": "Japonia",
+   "region": "Azja"
+  },
+  {
+   "ticker": "9984.T",
+   "name": "SoftBank Group",
+   "country": "Japonia",
+   "region": "Azja"
+  },
+  {
+   "ticker": "8035.T",
+   "name": "Tokyo Electron",
+   "country": "Japonia",
+   "region": "Azja"
+  },
+  {
+   "ticker": "6857.T",
+   "name": "Advantest",
+   "country": "Japonia",
+   "region": "Azja"
+  },
+  {
+   "ticker": "6861.T",
+   "name": "Keyence",
+   "country": "Japonia",
+   "region": "Azja"
+  },
+  {
+   "ticker": "7974.T",
+   "name": "Nintendo",
+   "country": "Japonia",
+   "region": "Azja"
+  },
+  {
+   "ticker": "0700.HK",
+   "name": "Tencent",
+   "country": "Chiny",
+   "region": "Azja"
+  },
+  {
+   "ticker": "9988.HK",
+   "name": "Alibaba",
+   "country": "Chiny",
+   "region": "Azja"
+  },
+  {
+   "ticker": "3690.HK",
+   "name": "Meituan",
+   "country": "Chiny",
+   "region": "Azja"
+  },
+  {
+   "ticker": "1810.HK",
+   "name": "Xiaomi",
+   "country": "Chiny",
+   "region": "Azja"
+  },
+  {
+   "ticker": "0981.HK",
+   "name": "SMIC",
+   "country": "Chiny",
+   "region": "Azja"
+  },
+  {
+   "ticker": "9888.HK",
+   "name": "Baidu",
+   "country": "Chiny",
+   "region": "Azja"
+  },
+  {
+   "ticker": "INFY.NS",
+   "name": "Infosys",
+   "country": "Indie",
+   "region": "Azja"
+  },
+  {
+   "ticker": "TCS.NS",
+   "name": "Tata Consultancy Services",
+   "country": "Indie",
+   "region": "Azja"
+  },
+  {
+   "ticker": "SE",
+   "name": "Sea Limited",
+   "country": "Singapur",
+   "region": "Azja"
+  },
+  {
+   "ticker": "GRAB",
+   "name": "Grab",
+   "country": "Singapur",
+   "region": "Azja"
+  },
+  {
+   "ticker": "MELI",
+   "name": "MercadoLibre",
+   "country": "Argentyna/Urugwaj",
+   "region": "Reszta świata"
+  },
+  {
+   "ticker": "NU",
+   "name": "Nu Holdings",
+   "country": "Brazylia",
+   "region": "Reszta świata"
+  },
+  {
+   "ticker": "WTC.AX",
+   "name": "WiseTech Global",
+   "country": "Australia",
+   "region": "Reszta świata"
+  },
+  {
+   "ticker": "XRO.AX",
+   "name": "Xero",
+   "country": "Nowa Zelandia/Australia",
+   "region": "Reszta świata"
+  },
+  {
+   "ticker": "CHKP",
+   "name": "Check Point",
+   "country": "Izrael",
+   "region": "Reszta świata"
+  },
+  {
+   "ticker": "NICE",
+   "name": "NICE",
+   "country": "Izrael",
+   "region": "Reszta świata"
+  },
+  {
+   "ticker": "MNDY",
+   "name": "monday.com",
+   "country": "Izrael",
+   "region": "Reszta świata"
+  },
+  {
+   "ticker": "NPN.JO",
+   "name": "Naspers",
+   "country": "RPA",
+   "region": "Reszta świata"
+  }
+ ]
+}

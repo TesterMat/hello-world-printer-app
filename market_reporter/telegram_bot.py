@@ -11,7 +11,7 @@ import urllib.request
 
 from datetime import datetime, timezone
 
-from . import charlie, notify, plan
+from . import charlie, notify, plan, world
 
 log = logging.getLogger(__name__)
 API = "https://api.telegram.org"
@@ -56,7 +56,8 @@ def handle(msg: dict, get_state, token: str, fetch=download) -> str:
         st = get_state()
         src = "\n".join(f"• {k}: {v}" for k, v in list((st.get("source_status") or {}).items())[:12])
         return f"Ostatni cykl: {st.get('daemon_last_cycle', 'jeszcze nie było')}\n{src or 'Brak informacji o źródłach.'}"
-    reply = plan.command(msg["text"], get_state().get("last_quotes") or {}, datetime.now(timezone.utc))
+    st = get_state()
+    reply = plan.command(msg["text"], {**world.quotes(st), **(st.get("last_quotes") or {})}, datetime.now(timezone.utc))
     if reply:
         return reply
     image = fetch(token, msg["file_id"]) if msg.get("file_id") else None

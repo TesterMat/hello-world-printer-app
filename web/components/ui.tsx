@@ -52,7 +52,7 @@ export function Details({ summary, children }: { summary: string; children: Reac
 }
 
 const TABS = [
-  ["/", "Dzisiaj", "☀️"], ["/radar/", "Radar", "📡"], ["/kalendarz/", "Kalendarz", "📅"], ["/spolki/", "Spółki", "🏢"],
+  ["/", "Dzisiaj", "☀️"], ["/radar/", "Radar", "📡"], ["/kalendarz/", "Kalendarz", "📅"], ["/spolki/", "Spółki", "🏢"], ["/swiat/", "Świat", "🌍"],
   ["/wycena/", "Wycena", "⚖️"], ["/decyzja/", "Decyzja", "🛡️"], ["/portfel/", "Portfel", "💼"],
   ["/kalkulator/", "Kalkulator", "🧮"], ["/alerty/", "Alerty", "⚡"],
 ] as const;

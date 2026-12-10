@@ -336,3 +336,35 @@ def test_live_prices_and_instant_buy_level(tmp_path, monkeypatch):
     assert len(sent) == 1 and "109.50" in sent[0][1] and "Cena na żywo" in sent[0][1]  # jeden alert, nie co sekundę
     monkeypatch.delenv("ALPACA_KEY_ID")
     assert not live.enabled()
+
+
+def test_world_view_and_foreign_buy_level(tmp_path, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+
+    from market_reporter import plan, world
+
+    uni = world.universe()
+    assert len({c["ticker"] for c in uni}) == len(uni) and {"Europa", "Azja"} <= {c["region"] for c in uni}
+    assert world.currency("SAP.DE") == "EUR" and world.currency("2330.TW") == "TWD" and world.currency("NVDA") == "USD"
+    s = world.summarize([(f"d{i}", 100.0 + i) for i in range(30)] + [("last", 90.0)])
+    assert s["peak"] == 129.0 and round(s["from_peak"], 1) == -30.2 and round(s["change_pct"], 1) == -30.2
+    assert round(s["change_1m"], 2) == round((90 / 109 - 1) * 100, 2) and world.summarize([]) is None
+
+    now, state, calls = datetime(2026, 12, 10, 12, 0, tzinfo=timezone.utc), {}, []
+
+    def fetcher():
+        calls.append(1)
+        return [{"ticker": "SAP.DE", "name": "SAP", "country": "Niemcy", "region": "Europa", "currency": "EUR",
+                 "price": 178.0, "change_pct": -4.0, "change_1m": -9.0, "peak": 250.0, "from_peak": -28.8, "as_of": "x"}], ["XXX"]
+    world.update(now, state, fetcher)
+    world.update(now + timedelta(minutes=10), state, fetcher)   # za wcześnie na odświeżenie
+    assert len(calls) == 1 and state["world"]["missing"] == ["XXX"]
+    world.update(now + timedelta(minutes=31), state, lambda: (_ for _ in ()).throw(OSError("x")))
+    assert state["world"]["rows"]  # błąd nie kasuje poprzednich danych
+
+    monkeypatch.setenv("RI_PLAN_FILE", str(tmp_path / "plan.json"))
+    q = world.quotes(state)
+    assert "180.00 EUR" in plan.command("/kup SAP.DE 180", q, now)
+    assert "Nie śledzę" in plan.command("/kup ZZZZ 10", q, now)
+    alerts = plan.check_levels(now, q, state)
+    assert len(alerts) == 1 and "178.00 EUR" in alerts[0][1] and "250.00 EUR" in alerts[0][1]

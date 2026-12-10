@@ -47,11 +47,16 @@ export type Signal = {
   argumenty_przeciwne: string; do_potwierdzenia: string; zrodla: string[];
 };
 export type Alert = { time: string; text: string; signal: Signal | null };
+export type WorldRow = {
+  ticker: string; name: string; country: string; region: string; currency: string; price: number; as_of: string;
+  change_pct: number | null; change_1m: number | null; peak: number; from_peak: number | null;
+};
+export type World = { updated: string; rows: WorldRow[]; missing: string[]; source: string };
 export type Data = {
   meta: { generated_at: string; sources: Record<string, string>; zasada: string };
   quotes: Record<string, Quote>; rates: Record<string, Rate>; news: News[]; calendar: CalEvent[];
   explainers: Record<string, Explainer>; companies: Company[]; briefings: Briefing[]; alerts: Alert[];
-  last_signal: Signal | null;
+  last_signal: Signal | null; world?: World | null;
 };
 
 export function useData() {

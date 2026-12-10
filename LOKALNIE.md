@@ -80,6 +80,20 @@ Z Twelve Data tryb na żywo nie działa (limit 8 zapytań na minutę).
 Ceny i limity dostawców się zmieniają – sprawdź aktualny cennik na ich stronach przed założeniem konta.
 Indeksy, kontrakty, waluty i krypto zostają w Yahoo. Gdy dostawca nie odpowie, agent sam wraca do Yahoo.
 
+## Świat technologii (spółki z innych krajów)
+
+Zakładka „Świat” w panelu pokazuje ok. 70 spółek technologicznych z Ameryki, Europy, Azji i reszty
+świata: kurs w walucie lokalnej, zmianę dzienną i miesięczną oraz odległość od szczytu z 12 miesięcy.
+Dane są z Yahoo Finance (darmowe, opóźnione), odświeżane co 30 minut – bez żadnego klucza.
+
+- Listę spółek zmieniasz w pliku `market_reporter/world.json` (symbole w formacie Yahoo, np. `SAP.DE`, `2330.TW`).
+- Poziom kupna działa też dla nich: `/kup SAP.DE 180` (cena w walucie giełdy).
+- Symbol, dla którego nie ma danych, jest pomijany i wypisany na dole zakładki.
+
+Alpha Vantage: darmowy klucz pozwala tylko na 25 zapytań dziennie, czyli za mało na taką listę;
+płatne plany zaczynają się od ok. 50 USD miesięcznie (sprawdź aktualny cennik). Dlatego ten widok
+korzysta z Yahoo.
+
 ## Żeby komputer nie zasypiał
 
 - **Windows:** Ustawienia → System → Zasilanie → „Uśpij po”: *Nigdy* (przy zasilaniu z sieci).
