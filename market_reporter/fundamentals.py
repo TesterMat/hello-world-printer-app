@@ -73,6 +73,11 @@ def fetch(ticker: str) -> dict:
 
 def history(ticker: str, period: str = "1y") -> list[dict]:
     """Tygodniowe ceny zamknięcia (do wykresu cena vs wartość). Pusta lista, gdy brak danych."""
+    from . import providers
+
+    rows = providers.weekly(ticker)
+    if rows:
+        return rows
     import yfinance as yf
 
     try:

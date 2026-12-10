@@ -251,3 +251,56 @@ def test_buy_plan_and_drop_alerts(tmp_path, monkeypatch):
     assert len(again) == 1 and "Nie znalazłem nowych informacji o fundamentach" in again[0][1]
 
     assert "Usunięto" in plan.command("/usun ANT 110", quotes, now) and plan.load() == []
+
+
+def test_market_data_providers(monkeypatch):
+    from datetime import datetime, timezone
+
+    from market_reporter import providers
+
+    for k in ("ALPACA_KEY_ID", "ALPACA_SECRET_KEY", "TWELVEDATA_API_KEY"):
+        monkeypatch.delenv(k, raising=False)
+    assert providers.active() is None
+    assert providers.quotes(["NVDA"]) == {} and providers.weekly("NVDA") == []
+    assert providers.supported(["NVDA", "^GSPC", "BTC-USD", "ES=F", "BRK.B"]) == ["NVDA", "BRK.B"]
+
+    monkeypatch.setenv("ALPACA_KEY_ID", "k")
+    monkeypatch.setenv("ALPACA_SECRET_KEY", "s")
+    seen = []
+
+    def get(url, headers=None):
+        seen.append((url, headers))
+        if "snapshots" in url:
+            return {"NVDA": {"latestTrade": {"p": 110.5, "t": "2026-12-10T15:00:00Z"},
+                             "prevDailyBar": {"c": 100.0}}, "AMD": {"latestTrade": {}}}
+        return {"bars": {"NVDA": [{"t": "2026-01-05T05:00:00Z", "c": 90.0}, {"t": "2026-01-12T05:00:00Z", "c": 0}]}}
+
+    q = providers.quotes(["NVDA", "AMD", "^GSPC"], get=get)
+    assert q == {"NVDA": {"price": 110.5, "prev_close": 100.0, "as_of": "2026-12-10T15:00:00Z",
+                          "source": "Alpaca (IEX, czas rzeczywisty)"}}
+    assert "%5EGSPC" not in seen[0][0] and seen[0][1]["APCA-API-KEY-ID"] == "k"
+    assert providers.weekly("NVDA", get=get, now=datetime(2026, 12, 10, tzinfo=timezone.utc)) == [
+        {"d": "2026-01-05", "c": 90.0}]
+    assert providers.weekly("^GSPC", get=get) == []
+
+    def boom(url, headers=None):
+        raise OSError("sieć")
+    assert providers.quotes(["NVDA"], get=boom) == {}
+
+    monkeypatch.delenv("ALPACA_KEY_ID")
+    monkeypatch.setenv("TWELVEDATA_API_KEY", "t")
+    providers._cache.update(at=0.0, quotes={})
+    calls = []
+
+    def get12(url, headers=None):
+        calls.append(url)
+        if "time_series" in url:
+            return {"status": "ok", "values": [{"datetime": "2026-12-07", "close": "111"},
+                                               {"datetime": "2026-11-30", "close": "105.5"}]}
+        return {"symbol": "NVDA", "close": "110.25", "previous_close": "108", "datetime": "2026-12-10"}
+
+    assert providers.quotes(["NVDA"], get=get12)["NVDA"]["price"] == 110.25
+    providers.quotes(["NVDA"], get=get12)  # drugi odczyt z pamięci - oszczędza dobowy limit
+    assert len(calls) == 1
+    assert [r["d"] for r in providers.weekly("NVDA", get=get12)] == ["2026-11-30", "2026-12-07"]
+    assert providers.parse_twelve_series({"status": "error", "message": "x"}) == []

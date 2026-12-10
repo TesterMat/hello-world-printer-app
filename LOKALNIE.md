@@ -57,6 +57,23 @@ Dodatkowo agent sam zgłasza, gdy obserwowana spółka spadnie o 10, 20, 30, 40 
 To przypomnienia o Twoim planie, nie rekomendacje: agent nie wie, czy kurs odbije, i niczego nie kupuje.
 Notowania są opóźnione ok. 15 minut, a skan odbywa się co 10 minut – przy gwałtownym ruchu alert przyjdzie z opóźnieniem.
 
+## Notowania i wykresy na żywo (opcjonalnie)
+
+XTB **nie ma już API** – wyłączyło je 14 marca 2025 r. i nie zapowiedziało następcy, więc
+do XTB nie da się podłączyć. Kupujesz w XTB jak dotąd, a agent bierze ceny z osobnego
+źródła danych (bez logowania do rachunku maklerskiego).
+
+Bez żadnego klucza agent używa Yahoo Finance (dane opóźnione). Żeby mieć świeższe ceny
+akcji z USA, wpisz w `.env` klucz jednego z dostawców:
+
+| Dostawca | Co wpisać w `.env` | Na co uważać |
+|---|---|---|
+| Alpaca (zalecany) | `ALPACA_KEY_ID`, `ALPACA_SECRET_KEY` | Darmowy plan daje ceny z giełdy IEX (część obrotu, nie cały rynek). |
+| Twelve Data | `TWELVEDATA_API_KEY` | Darmowy plan: 800 zapytań na dobę, więc agent odświeża ceny rzadziej. |
+
+Ceny i limity dostawców się zmieniają – sprawdź aktualny cennik na ich stronach przed założeniem konta.
+Indeksy, kontrakty, waluty i krypto zostają w Yahoo. Gdy dostawca nie odpowie, agent sam wraca do Yahoo.
+
 ## Żeby komputer nie zasypiał
 
 - **Windows:** Ustawienia → System → Zasilanie → „Uśpij po”: *Nigdy* (przy zasilaniu z sieci).

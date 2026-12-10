@@ -6,7 +6,7 @@ import io
 import logging
 import urllib.request
 
-from . import config
+from . import config, providers
 
 log = logging.getLogger(__name__)
 
@@ -23,8 +23,10 @@ def fetch_quotes() -> dict[str, dict]:
                            threads=True)
     except Exception as exc:
         log.warning("yfinance download nieudany: %s", exc)
-        return out
+        data = None
     for ticker, (group, name) in all_tickers.items():
+        if data is None:
+            break
         try:
             closes = data[ticker]["Close"].dropna()
             if len(closes) == 0:
@@ -42,6 +44,13 @@ def fetch_quotes() -> dict[str, dict]:
             }
         except Exception as exc:
             log.warning("Brak danych dla %s: %s", ticker, exc)
+    # Dostawca z kluczem (Alpaca / Twelve Data) nadpisuje opóźnione ceny akcji z USA.
+    for ticker, q in providers.quotes(list(all_tickers)).items():
+        group, name = all_tickers[ticker]
+        prev = q["prev_close"] or (out.get(ticker) or {}).get("prev_close")
+        out[ticker] = {"group": group, "name": name, "price": q["price"], "prev_close": prev,
+                       "change_pct": (q["price"] / prev - 1) * 100 if prev else None,
+                       "as_of": q["as_of"], "source": q["source"]}
     return out
 
 
