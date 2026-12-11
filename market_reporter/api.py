@@ -10,7 +10,7 @@ import logging
 import time
 import urllib.parse
 
-from . import charlie, config, outbox, webpush, whatsapp, world
+from . import charlie, config, outbox, volatility, webpush, whatsapp, world
 
 log = logging.getLogger(__name__)
 # interwał -> (interwał Yahoo, okres); Yahoo udostępnia dane minutowe tylko z ostatnich dni
@@ -35,11 +35,11 @@ def known_tickers() -> set[str]:
     return {t for g in config.TICKERS.values() for t in g} | world.tickers()
 
 
-def fetch_bars(ticker: str, interval: str) -> list[list]:
+def fetch_bars(ticker: str, interval: str, prepost: bool = False) -> list[list]:
     import yfinance as yf
 
     yf_interval, period = INTRADAY[interval]
-    h = yf.Ticker(ticker).history(period=period, interval=yf_interval, auto_adjust=False)
+    h = yf.Ticker(ticker).history(period=period, interval=yf_interval, auto_adjust=False, prepost=prepost)
     return [[int(i.timestamp()), round(float(r["Open"]), 4), round(float(r["High"]), 4), round(float(r["Low"]), 4),
              round(float(r["Close"]), 4), int(r["Volume"]) if r["Volume"] == r["Volume"] else 0]
             for i, r in h.iterrows() if r["Close"] == r["Close"]]
@@ -62,6 +62,25 @@ def bars(ticker: str, interval: str, fetcher=fetch_bars, now=time.time) -> tuple
     doc = {"ticker": ticker, "interval": interval, "currency": world.currency(ticker),
            "source": "Yahoo Finance (dane opóźnione)", "candles": candles}
     _cache[key] = (now(), doc)
+    return 200, doc
+
+
+def intraday(ticker: str, fetcher=fetch_bars, now=time.time) -> tuple[int, dict]:
+    """Zachowanie w porach dnia z ostatniego miesiąca (świece 15-minutowe). Tylko rynek USA."""
+    if ticker not in known_tickers():
+        return 404, {"error": "Nieznany symbol."}
+    if "." in ticker or ticker.startswith("^"):
+        return 400, {"error": "Analiza pór dnia działa na razie tylko dla spółek notowanych w USA."}
+    hit = _cache.get((ticker, "pory"))
+    if hit and now() - hit[0] < 3600:
+        return 200, hit[1]
+    try:
+        doc = {"ticker": ticker, "source": "Yahoo Finance, świece 15-minutowe z ostatniego miesiąca (opóźnione)",
+               **volatility.intraday(fetcher(ticker, "15m", True))}
+    except Exception as exc:
+        log.warning("Pory dnia %s: %s", ticker, exc)
+        return 502, {"error": "Brak zweryfikowanych danych: dostawca nie odpowiedział."}
+    _cache[(ticker, "pory")] = (now(), doc)
     return 200, doc
 
 
@@ -106,6 +125,8 @@ def handler(directory: str, get_state):
             if url.path == "/api/bars":
                 q = urllib.parse.parse_qs(url.query)
                 return self._json(*bars(q.get("t", [""])[0], q.get("i", [""])[0]))
+            if url.path == "/api/intraday":
+                return self._json(*intraday(urllib.parse.parse_qs(url.query).get("t", [""])[0]))
             if url.path == "/api/ping":
                 return self._json(200, {"ok": True})
             return super().do_GET()

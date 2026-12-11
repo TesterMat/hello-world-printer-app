@@ -137,7 +137,7 @@ function Inner() {
   const [daily, setDaily] = useState<ChartDoc | null>(null);
   const [intra, setIntra] = useState<{ key: string; bars: Bar[]; source: string } | null>(null);
   const [err, setErr] = useState("");
-  const [custom, setCustom] = useState<{ from: string; to: string }>({ from: "", to: "" });
+  const [custom, setCustom] = useState<{ from: string; to: string }>({ from: params.get("od") || "", to: params.get("do") || "" });
   const [nonce, setNonce] = useState(0);
   const [vis, setVis] = useState("");
   const [cmp, setCmp] = useState<string[]>([]);

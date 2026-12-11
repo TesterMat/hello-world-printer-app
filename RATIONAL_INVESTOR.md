@@ -247,3 +247,20 @@ ekran ustawień, testy end-to-end, baza PostgreSQL i WebSocket.
 | 106 Raporty | tak | Odprawy o 08:00, 13:00, 15:15, 16:00 i 22:15, godziny do zmiany w `BRIEFING_TIMES`. Na WhatsApp idzie skrót i link. |
 | 107 Linki | tak | Link do panelu spółki, alertów lub kalendarza; w adresie jest tylko symbol spółki. Wymaga `APP_URL`. |
 | 108 Infrastruktura | częściowo | Kolejka w pliku, ponawianie, statusy z webhooka, historia, stan kanałów, limit kosztów. Web Push działa tylko z panelu lokalnego. Numer i klucze są w `.env` na komputerze albo w sekretach GitHub. |
+
+## Zmienność – moduły 109–120 (stan)
+
+| Moduł | Stan | Co działa / czego brakuje |
+|---|---|---|
+| 109 Skaner | częściowo | Obejmuje listę z `world.json` (88 spółek, 17 funduszy), nie wszystkie spółki technologiczne świata. Nowe debiuty trzeba dopisać do listy. |
+| 110 Zakres dzienny | częściowo | Otwarcie, zamknięcie, maksimum, minimum, zakres, amplituda, zmiana, odległość od maksimum, wolumen, obrót. Spreadu źródło nie podaje. |
+| 111 Statystyki | tak | Okna 1–365 sesji (jednostka: sesje): średnia i mediana amplitudy, percentyle, odchylenie stóp zwrotu, duże ruchy, obsunięcie. |
+| 112 Powtarzające się zakresy | tak | Granice z 20. i 80. percentyla zamknięć ze 120 sesji; przejścia, czas powrotu, wybicia, nieudane powroty, trwałe opuszczenie. |
+| 113 Pory dnia | częściowo | Tylko rynek USA, tylko w panelu lokalnym, z miesiąca świec 15-minutowych. Bez handlu nocnego; wolumen poza sesją bywa w źródle zerowy. |
+| 114 Mapa cieplna | częściowo | 20 sesji, filtry branży, regionu i obrotu, sortowanie wg okna. Brak filtra kapitalizacji. Komórka otwiera wykres wokół sesji. |
+| 115 Przyczyny | tak | Analiza etapu drugiego rozpisuje pięć filarów i oznacza fakt, hipotezę albo ruch niewyjaśniony. Wymaga klucza AI. |
+| 116 Płynność | częściowo | Obrót, dni bez handlu, luki na otwarciu; niska płynność wyklucza z rankingu. Brak spreadu, free floatu i zawieszeń. |
+| 117 Symulator | tak | Kapitał, ceny, kurs i koszt przewalutowania, prowizja z minimum i darmowym limitem, spread, poślizg, akcje ułamkowe, próg rentowności. Koszty wpisuje użytkownik. |
+| 118 Zmiana zachowania | częściowo | Wykrywa zmianę amplitudy, płynności i opuszczenie zakresu. Wyniki, kontrakty i emisje pokazuje jako wydarzenia, ale nie łączy ich automatycznie ze zmianą zachowania. |
+| 119 Alerty | tak | Siedem warunków dla spółek obserwowanych i z planu kupna, przez kolejkę powiadomień (WhatsApp, Telegram). Liczone z danych dziennych, co 6 godzin. |
+| 120 Ranking | tak | Do 12 sytuacji dziennie z 12 polami; trafia też do odpraw. Test historyczny bez zaglądania w przyszłość, z kosztem 0,5% i nieudanymi próbami. |

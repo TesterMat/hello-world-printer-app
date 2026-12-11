@@ -162,6 +162,15 @@ Dopisek `wzrost` albo `spadek` ogranicza kierunek. Okresy minutowe i godzinowe w
 
 Alert ceny to etap pierwszy: skala, czas, źródło i „przyczyna nieustalona”. Przy zmianie od 3% agent w kolejnym cyklu dosyła etap drugi - analizę z dokumentów i wiadomości (wymaga klucza AI). Osobno przychodzą alerty zmiany modelowej wartości spółki (gdy zmienią się jej dane finansowe, nie kurs) oraz nowych debiutów i terminów wyników.
 
+## Zmienność
+
+Zakładka Zmienność pokazuje ranking sytuacji do analizy, mapę cieplną ostatnich 20 sesji, statystyki spółki i symulator wyniku po kosztach. Agent przelicza ją co 6 godzin z dziennych świec.
+
+- Amplituda dzienna to (maksimum − minimum) / minimum. Nie jest zyskiem do osiągnięcia.
+- Test historyczny zakłada koszt 0,5% na transakcję w obie strony. Swoje koszty wpisz w symulatorze z tabeli opłat brokera.
+- Alerty zmienności (blisko minimum lub maksimum z roku, opuszczenie zakresu, nietypowa zmienność, zmiana płynności, zmiana zachowania, rozbieżność ceny i wyceny) przychodzą dla spółek obserwowanych i z planu kupna.
+- „Zachowanie w porach dnia” działa tylko w panelu lokalnym i tylko dla spółek z USA.
+
 ## Priorytety
 
 - INFORMACJA - nowe fakty, odprawy, kalendarz.

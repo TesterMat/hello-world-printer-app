@@ -166,8 +166,10 @@ def explain_range(ticker: str, d1: str, d2: str, stats: dict, state: dict) -> st
         f"WYDARZENIA Z BAZY AGENTA W TYM OKRESIE: {json.dumps(events, ensure_ascii=False, default=str)[:6000]}\n"
         f"TŁO: {json.dumps(focus(ticker, state), ensure_ascii=False, default=str)[:1500]}\n\n"
         "Wyjaśnij ruch kursu w tym okresie (do ok. 250 słów, pełne zdania nadające się do przeczytania na głos). "
-        "Sekcje: Co wydarzyło się w tym okresie, Jakie dokumenty to potwierdzają, Czy zmieniły się fundamenty czy "
-        "oczekiwania, Jak zachowywał się sektor, Czego nie wiemy. Baza agenta obejmuje tylko czas, odkąd agent działa - "
+        "Sekcje: Co wydarzyło się w tym okresie, Jakie dokumenty to potwierdzają, Pięć filarów (polityka, kapitał, "
+        "technologia, ekonomia, psychologia - tylko te, dla których są dane), Czy zmieniły się fundamenty czy "
+        "oczekiwania, Jak zachowywał się sektor, Czego nie wiemy. Przy każdym stwierdzeniu zaznacz, czy to "
+        "udokumentowany fakt, hipoteza, czy ruch niewyjaśniony. Baza agenta obejmuje tylko czas, odkąd agent działa - "
         "jeśli dla tego okresu nie ma wydarzeń, powiedz wprost, że ruch jest niewyjaśniony na podstawie dostępnych danych. "
         "Zbieżność w czasie nie jest dowodem przyczyny.")}]
     return llm.text(SYSTEM, content, effort="medium") or "Nie udało się teraz uzyskać wyjaśnienia. Spróbuj za chwilę."

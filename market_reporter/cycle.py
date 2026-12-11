@@ -12,7 +12,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from . import (briefing, calendar_events, charlie, config, fundamentals, llm, market, news, outbox, plan, price_alerts,
-               scanner, sec, value_alerts, world)
+               scanner, sec, value_alerts, volatility, world)
 from .radar import run as radar
 
 log = logging.getLogger(__name__)
@@ -115,6 +115,9 @@ def briefing_payload(now, quotes, state, news_by_section) -> dict:
         "newsy": {s: [{"tytul": i.title, "zrodlo": i.source, "czas": i.published} for i in items[:10]]
                   for s, items in news_by_section.items()},
         "swiat_technologii": world.digest(state),
+        "ranking_zmiennosci": {"spolki": state.get("volatility_rank", []),
+                               "uwaga": "Sytuacje do analizy, nie rekomendacje. Amplituda to nie osiągalny zysk; "
+                                        "test historyczny zakłada koszt 0,5% i niczego nie gwarantuje."},
         "ostatnie_alerty": [a["text"][:500] for a in state.get("alerts", [])[:5]],
         "radar_wypowiedzi": [{k: s["analiza"][k] for k in ("kto", "nowa_informacja", "wartosc_czy_nastroje")}
                              for s in state.get("radar", {}).get("statements", [])[:8] if s["analiza"]["istotna"]],
@@ -178,6 +181,7 @@ def run(now: datetime, state: dict, deliver, data_path: Path, force_slot: str | 
             state["alerts"] = ([{"time": now.isoformat(), "text": text, "signal": None}] + state.get("alerts", []))[:MAX_ALERTS]
         notes = price_alerts.check(now, merged, state, data_path.parent / "charts", us_session(now), ai=llm.available())
         notes += value_alerts.check_value(now, state, merged) + value_alerts.check_events(now, state)
+        notes += volatility.update(now, state, data_path.parent / "charts", data_path.with_name("volatility.json"))
         for a in notes:
             deliver(a["subject"], a["text"], priority=a["priority"], link=a["link"])
             state["alerts"] = ([{"time": now.isoformat(), "text": a["text"], "signal": None, "priority": a["priority"]}]

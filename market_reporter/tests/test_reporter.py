@@ -651,3 +651,87 @@ def test_value_and_event_alerts_push_and_briefing_times(tmp_path, monkeypatch):
     assert [t for t, _, _ in config._briefing_times(base)] == ["07:30", "12:00", "15:00", "16:00", "22:00"]
     monkeypatch.setenv("BRIEFING_TIMES", "7:30,25:00")
     assert config._briefing_times(base) == base
+
+
+def _range_candles(n=400, lo=100.0, hi=120.0, period=20, start=None):
+    """Kurs chodzący piłą między lo a hi; dzienny zakres 2%."""
+    from datetime import date, timedelta
+    d0 = start or date(2025, 1, 1)
+    out = []
+    for i in range(n):
+        phase = (i % (2 * period)) / period
+        c = lo + (hi - lo) * (phase if phase <= 1 else 2 - phase)
+        out.append([(d0 + timedelta(days=i)).isoformat(), c, c * 1.01, c * 0.99, c, 1_000_000])
+    return out
+
+
+def test_volatility_engine(tmp_path, monkeypatch):
+    import json
+    from datetime import datetime, timezone
+
+    from market_reporter import api, volatility as vol
+
+    monkeypatch.setenv("RI_PLAN_FILE", str(tmp_path / "plan.json"))
+    cs = _range_candles()
+    assert round(vol.amplitude(["d", 100, 110, 100, 105, 1]), 6) == 10.0          # (max - min) / min
+    day = vol.sessions(cs, 5)[-1]
+    assert day["amplitude"] == round((1.01 - 0.99) / 0.99 * 100, 2) and day["spread"] is None and day["turnover"] > 0
+    s = vol.stats(cs, 20)
+    assert s["sessions"] == 20 and s["amp_mean"] == s["amp_median"] == 2.02 and s["ret_std"] > 0 and s["max_drawdown"] <= 0
+    assert vol.stats(cs[:15], 20) is None and vol.stats(cs, 1)["ret_std"] is None
+    assert vol.max_drawdown([100, 120, 90, 130]) == -25.0
+    b = vol.band(cs)
+    assert 100 < b["low"] < b["high"] < 120 and b["returns"] >= 4 and b["breakouts"] == 0 and not b["left"]
+    assert b["return_sessions_median"] and b["position"] in ("w zakresie", "poniżej zakresu", "powyżej zakresu")
+    crash = cs + [[f"2027-01-{i + 1:02d}", 70, 71, 69, 70, 1_000_000] for i in range(12)]
+    bc = vol.band(crash)
+    assert bc["left"] and bc["breakouts"] == 1 and bc["position"] == "poniżej zakresu"
+    liq = vol.liquidity(cs)
+    assert liq["level"] == "wysoka" and liq["spread"] is None and liq["zero_volume_days20"] == 0
+    assert vol.liquidity([[c[0], c[1], c[2], c[3], c[4], 100] for c in cs])["level"] == "niska"
+    assert any("stary zakres" in f for f in vol.regime(crash, bc, vol.liquidity(crash)))
+    bt = vol.backtest(cs)
+    assert bt["trials"] >= 3 and bt["successes"] == bt["trials"] and 0 < bt["ret_median"] < 20 and bt["cost_pct"] == 0.5
+    fall = [[c[0], c[1] * (1 - i / 500), c[2] * (1 - i / 500), c[3] * (1 - i / 500), c[4] * (1 - i / 500), c[5]] for i, c in enumerate(cs)]
+    assert vol.backtest(fall)["successes"] < vol.backtest(fall)["trials"]         # nieudane próby są liczone
+    assert vol.backtest(cs, cost_pct=2.0)["ret_median"] == round(bt["ret_median"] - 1.5, 2)
+
+    charts = tmp_path / "data" / "charts"
+    charts.mkdir(parents=True)
+    rows = [{"ticker": "NVDA", "name": "Nvidia", "country": "USA", "region": "Ameryka Północna", "sector": "Półprzewodniki"},
+            {"ticker": "TINY", "name": "Mała", "country": "USA", "region": "Ameryka Północna", "sector": "AI"},
+            {"ticker": "^NDX", "name": "Nasdaq 100", "type": "index"}]
+    (charts / "NVDA.json").write_text(json.dumps({"candles": cs}))
+    (charts / "TINY.json").write_text(json.dumps({"candles": [[c[0], c[1], c[2], c[3], c[4], 10] for c in cs]}))
+    now = datetime(2026, 12, 11, 12, 0, tzinfo=timezone.utc)
+    state = {"world": {"rows": rows}}
+    out = tmp_path / "data" / "volatility.json"
+    assert vol.update(now, state, charts, out) == []                               # pierwsza obserwacja nie alarmuje
+    doc = json.loads(out.read_text(encoding="utf-8"))
+    assert [p["ticker"] for p in doc["profiles"]] == ["NVDA", "TINY"] and doc["unit"] == "sesje giełdowe"
+    assert [r["ticker"] for r in doc["ranking"]] == ["NVDA"]                       # niska płynność nie trafia do rankingu
+    r = doc["ranking"][0]
+    assert r["range5"] and r["result_after_costs"]["trials"] >= 3 and "obsunięcie" in r["adverse"] and r["con"]
+    assert len(doc["profiles"][0]["heat"]) == 30 and state["volatility_rank"][0]["ticker"] == "NVDA"
+    assert vol.update(now, state, charts, out) == []                               # odświeżanie najwyżej co 6 h
+    (charts / "NVDA.json").write_text(json.dumps({"candles": crash}))
+    al = vol.update(now, state, charts, out, force=True)
+    names = [a["subject"] for a in al]
+    assert "Zmienność NVDA: opuszczenie zakresu" in names and "Zmienność NVDA: blisko minimum z roku" in names
+    assert all("Niepewność" in a["text"] and "Źródło" in a["text"] for a in al)
+    assert vol.update(now, state, charts, out, force=True) == []                   # ten sam warunek nie wraca
+
+    from zoneinfo import ZoneInfo
+    ny = ZoneInfo("America/New_York")
+    bars = []
+    for d in (8, 9):
+        for hh, mm, hi_, v in ((8, 0, 100.5, 0), (9, 30, 103, 500), (9, 45, 101, 100), (12, 0, 100.5, 100), (15, 30, 101, 300), (17, 0, 100.2, 0)):
+            bars.append([int(datetime(2026, 12, d, hh, mm, tzinfo=ny).timestamp()), 100, hi_, 100, 100, v])
+    it = vol.intraday(bars)
+    by = {x["bucket"]: x for x in it["buckets"]}
+    assert it["days"] == 2 and by["Pierwsze 15 minut"]["amp_mean"] == 3.0 and by["Pierwsze 15 minut"]["volume_share"] == 50.0
+    assert by["Ostatnia godzina"]["amp_mean"] == 1.0 and by["Po sesji (16:00-20:00)"]["volume_share"] == 0.0
+    api._cache.clear()
+    assert api.intraday("SAP.DE")[0] == 400 and api.intraday("XXXX")[0] == 404
+    code, d = api.intraday("NVDA", fetcher=lambda t, i, pp: bars)
+    assert code == 200 and d["days"] == 2
