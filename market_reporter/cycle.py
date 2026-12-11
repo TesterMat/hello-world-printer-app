@@ -11,7 +11,7 @@ import logging
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from . import (briefing, calendar_events, charlie, config, fundamentals, llm, market, news, outbox, plan, price_alerts,
+from . import (briefing, calendar_events, charlie, config, decision, fundamentals, llm, market, news, outbox, plan, price_alerts,
                scanner, sec, value_alerts, volatility, world)
 from .radar import run as radar
 
@@ -115,6 +115,9 @@ def briefing_payload(now, quotes, state, news_by_section) -> dict:
         "newsy": {s: [{"tytul": i.title, "zrodlo": i.source, "czas": i.published} for i in items[:10]]
                   for s, items in news_by_section.items()},
         "swiat_technologii": world.digest(state),
+        "silnik_decyzyjny": {**state.get("decision_summary", {}),
+                             "uwaga": "Nie szukaj powodu do inwestowania. Jeśli nie ma okazji warunkowych, powiedz wprost, "
+                                      "że dziś najlepszą decyzją jest brak działania."},
         "ranking_zmiennosci": {"spolki": state.get("volatility_rank", []),
                                "uwaga": "Sytuacje do analizy, nie rekomendacje. Amplituda to nie osiągalny zysk; "
                                         "test historyczny zakłada koszt 0,5% i niczego nie gwarantuje."},
@@ -182,6 +185,8 @@ def run(now: datetime, state: dict, deliver, data_path: Path, force_slot: str | 
         notes = price_alerts.check(now, merged, state, data_path.parent / "charts", us_session(now), ai=llm.available())
         notes += value_alerts.check_value(now, state, merged) + value_alerts.check_events(now, state)
         notes += volatility.update(now, state, data_path.parent / "charts", data_path.with_name("volatility.json"))
+        notes += decision.update(now, state, data_path.with_name("volatility.json"), data_path.with_name("decisions.json"),
+                                 merged, data_path.parent / "charts")
         for a in notes:
             deliver(a["subject"], a["text"], priority=a["priority"], link=a["link"])
             state["alerts"] = ([{"time": now.isoformat(), "text": a["text"], "signal": None, "priority": a["priority"]}]

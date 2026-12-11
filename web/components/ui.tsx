@@ -52,7 +52,7 @@ export function Details({ summary, children }: { summary: string; children: Reac
 }
 
 const GROUPS = [
-  ["Intelligence", [["/", "Pulpit", "☀️"], ["/wykres/", "Spółka", "📈"], ["/swiat/", "Świat", "🌍"], ["/zmiennosc/", "Zmienność", "🌡️"], ["/radar/", "Radar", "📡"],
+  ["Intelligence", [["/", "Pulpit", "☀️"], ["/wykres/", "Spółka", "📈"], ["/swiat/", "Świat", "🌍"], ["/zmiennosc/", "Zmienność", "🌡️"], ["/sygnaly/", "Sygnały", "🧭"], ["/radar/", "Radar", "📡"],
     ["/kalendarz/", "Kalendarz", "📅"], ["/spolki/", "Spółki", "🏢"]]],
   ["Kapitał", [["/wycena/", "Wycena", "⚖️"], ["/portfel/", "Portfel", "💼"], ["/kalkulator/", "Kalkulator", "🧮"],
     ["/decyzja/", "Decyzja", "🛡️"], ["/alerty/", "Alerty", "⚡"]]],

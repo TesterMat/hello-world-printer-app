@@ -735,3 +735,90 @@ def test_volatility_engine(tmp_path, monkeypatch):
     assert api.intraday("SAP.DE")[0] == 400 and api.intraday("XXXX")[0] == 404
     code, d = api.intraday("NVDA", fetcher=lambda t, i, pp: bars)
     assert code == 200 and d["days"] == 2
+
+
+def test_decision_engine(tmp_path, monkeypatch):
+    import json
+    from datetime import datetime, timedelta, timezone
+
+    from market_reporter import decision as dec, volatility as vol
+
+    monkeypatch.setenv("RI_PLAN_FILE", str(tmp_path / "plan.json"))
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("ANTHROPIC_AUTH_TOKEN", raising=False)
+    assert dec.wilson(8, 10) == (49.0, 94.3) and dec.wilson(0, 0) is None
+    assert dec.correlation([1, 2, 3] * 12, [2, 4, 6] * 12) == 1.0 and dec.correlation([1, 2], [1, 2]) is None
+
+    now = datetime(2026, 12, 11, 12, 0, tzinfo=timezone.utc)
+    row = {"ticker": "NVDA", "name": "Nvidia", "country": "USA", "region": "Ameryka Północna", "sector": "Półprzewodniki"}
+    # długa historia piły 100-150, zakończona przy dolnej granicy zakresu (przy węższym zakresie strata przewyższa zysk)
+    full = _range_candles(n=870, hi=150.0, start=datetime(2024, 1, 1).date())
+    cs = full[:max(i for i, c in enumerate(full) if c[4] == 110.0) + 1]
+    narrow = dec.assess(vol.profile(row, _range_candles(n=870, start=datetime(2024, 1, 1).date())[:842]), {}, now)
+    assert narrow["trading"]["status"] == dec.AVOID and narrow["risk_reward"]["ratio"] < 1
+    p = vol.profile(row, cs)
+    assert p["backtest"]["trials"] >= dec.MIN_TRIALS and len(p["returns60"]) == 60
+    a = dec.assess(p, {}, now)
+    assert a["trading"]["status"] == dec.OK and a["entry_zone"]["low"] <= p["price"] <= a["entry_zone"]["high"]
+    assert a["expected_value"]["kind"] == "z historii" and a["expected_value"]["edge"] and a["risk_reward"]["ratio"] >= dec.MIN_RR
+    assert a["recovery"]["interval95"] and a["recovery"]["by_horizon"]["60"]["returned"] == a["recovery"]["successes"]
+    assert a["investing"]["status"] == dec.NODATA and a["exit"]["invalidation"] < a["entry_zone"]["low"] < a["exit"]["target"]
+    assert any("Minimum z przeszłości" in c for c in a["contra"]) and any("nie zamienia się sam" in r for r in a["exit"]["rules"])
+    assert dec.assess(p, {}, now, suspended=True)["trading"]["status"] == dec.WATCH       # wstrzymany model nie daje okazji
+
+    short = vol.profile(row, _range_candles(n=400)[:372])                                  # mało prób -> wrażliwość zamiast liczby
+    s = dec.assess(short, {}, now)
+    assert s["expected_value"]["kind"] == "wrażliwość" and len(s["expected_value"]["table"]) == 5 and s["trading"]["status"] != dec.OK
+    assert s["expected_value"]["break_even_p"] and not s["recovery"]["enough"]
+    thin = vol.profile(row, [[c[0], c[1], c[2], c[3], c[4], 10] for c in cs])
+    assert dec.assess(thin, {}, now)["trading"]["status"] == dec.AVOID                     # niska płynność
+    sg = {"spolki": [{"ticker": "NVDA"}], "wartosc_czy_nastroje": "wartość firmy", "co_sie_wydarzylo": "Utrata kluczowego klienta"}
+    bad_news = {"alerts": [{"time": now.isoformat(), "signal": sg}]}
+    assert dec.assess(p, bad_news, now)["trading"]["status"] == dec.WATCH                 # świeża informacja o wartości blokuje okazję
+    falling = vol.profile(row, cs[:-1] + [[cs[-1][0], 106.0, 106.5, 104.5, 105.0, cs[-1][5]]])
+    n = dec.assess(falling, bad_news, now)
+    assert n["trading"]["status"] == dec.AVOID and "Utrata kluczowego klienta" in " ".join(n["contra"])
+    assert dec.overreaction({"stats": {"5": {"change": -15.0}}}, -2.0, -1.0, [])["verdict"] == "możliwa"
+    assert dec.overreaction({"stats": {"5": {"change": -15.0}}}, -2.0, -1.0, ["zła wiadomość"])["verdict"] == "nie"
+    assert dec.overreaction({"stats": {"5": {"change": -15.0}}}, -13.0, None, [])["verdict"] == "nie"   # cała branża spadła
+
+    # wycena: tryb inwestycyjny osobno od krótkoterminowego
+    f = {"revenue": 100e9, "fcf": 30e9, "shares": 1e9, "cash": 0, "debt": 0}
+    from market_reporter.radar import valuation
+    st = {"companies": [{"ticker": "NVDA", "fundamentals": f, "identity": {"verified": True}}],
+          "radar": {"models": {"NVDA": {"model": valuation.baseline_from_fundamentals(f)}}}}
+    inv = dec.assess(p, st, now)["investing"]
+    assert inv["status"] in (dec.OK, dec.WATCH, dec.NEUTRAL, dec.AVOID) and any("ROIC" in w for w in inv["why"])
+
+    # pełny przebieg: plik decyzji, dziennik, alerty przy zmianie statusu, śledzenie wyniku
+    charts = tmp_path / "data" / "charts"
+    charts.mkdir(parents=True)
+    mid = full[:max(i for i, c in enumerate(full[:len(cs) - 5]) if c[4] == 130.0) + 1]   # kurs w środku zakresu
+    (charts / "NVDA.json").write_text(json.dumps({"candles": mid}))
+    state = {"world": {"rows": [row]}}
+    vpath, dpath = tmp_path / "data" / "volatility.json", tmp_path / "data" / "decisions.json"
+    vol.update(now, state, charts, vpath)
+    assert dec.update(now, state, vpath, dpath, {}) == []                                # pierwszy przebieg: bez alertów
+    doc = json.loads(dpath.read_text(encoding="utf-8"))
+    assert doc["items"][0]["trading"]["status"] != dec.OK and doc["performance"]["closed"] == 0 and len(doc["questions"]) == 7
+    assert "zachowaj kapitał" in state["decision_summary"]["wniosek"].lower() and doc["journal"]["days"][0]["positive"] == 0
+    assert dec.update(now, state, vpath, dpath, {}) == []                                # te same dane - nic nowego
+    (charts / "NVDA.json").write_text(json.dumps({"candles": cs}))
+    later = now + timedelta(hours=7)
+    vol.update(later, state, charts, vpath)
+    notes = dec.update(later, state, vpath, dpath, {})
+    assert [x["subject"] for x in notes] == ["Decyzja NVDA: okazja warunkowa do sprawdzenia"]
+    text = notes[0]["text"]
+    assert all(w in text for w in ("Możliwy zysk", "Możliwa strata", "Warunki:", "Przeciw:", "Źródła:", "nie jest polecenie")) and "Krytyka AI niedostępna" in text
+    j = dec.load_journal()
+    sig = j["signals"][0]
+    assert sig["model"] == dec.MODEL_VERSION and sig["expected_rate"] and not sig.get("outcome")
+    hit = dec.update(later + timedelta(days=5), state, vpath, dpath, {"NVDA": {"price": sig["target"] + 1}})
+    assert hit[0]["subject"] == "Decyzja NVDA: cel osiągnięty" and dec.load_journal()["signals"][0]["outcome"]["ret"] > 0
+    assert dec.update(later + timedelta(days=6), state, vpath, dpath, {"NVDA": {"price": 1.0}}) == []   # zamknięty sygnał nie wraca
+
+    lost = {"status": dec.OK, "ticker": "X", "expected_rate": 80.0, "outcome": {"kind": "teza podważona", "ret": -8.0}}
+    losers = {"signals": [lost] * 10, "days": []}
+    perf = dec.performance(losers)
+    assert perf["suspended"] and perf["hit_rate"] == 0.0 and perf["expected_rate"] == 80.0
+    assert not dec.performance({"signals": losers["signals"][:9], "days": []})["suspended"]

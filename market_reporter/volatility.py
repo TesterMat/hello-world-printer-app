@@ -198,7 +198,8 @@ def backtest(candles: list[list], cost_pct: float = ASSUMED_COST_PCT, lookback: 
         if outcome == "otwarta":
             break                      # ostatnia próba jeszcze trwa - nie zaliczamy jej do żadnego wyniku
         exit_price = cs[j + 1][O]
-        results.append({"ret": (exit_price / entry - 1) * 100 - cost_pct, "ok": outcome == "powrót do górnej granicy", "days": j - i})
+        results.append({"ret": (exit_price / entry - 1) * 100 - cost_pct, "ok": outcome == "powrót do górnej granicy", "days": j - i,
+                        "dd": (min(c[L] for c in cs[i + 1:j + 1]) / entry - 1) * 100})
         i = j + 1
     if not results:
         return {"trials": 0, "from": str(cs[lookback][D])[:10], "to": str(cs[-1][D])[:10], "cost_pct": cost_pct}
@@ -207,6 +208,11 @@ def backtest(candles: list[list], cost_pct: float = ASSUMED_COST_PCT, lookback: 
             "to": str(cs[-1][D])[:10], "cost_pct": cost_pct, "ret_median": round(statistics.median(rets), 2),
             "ret_mean": round(statistics.fmean(rets), 2), "ret_worst": round(min(rets), 2), "ret_best": round(max(rets), 2),
             "hold_median": statistics.median(r["days"] for r in results),
+            "ret_sd": round(statistics.pstdev(rets), 2), "dd_median": round(statistics.median(r["dd"] for r in results), 2),
+            "dd_worst": round(min(r["dd"] for r in results), 2),
+            "within": {str(h): sum(1 for r in results if r["ok"] and r["days"] <= h) for h in (10, 20, 60)},
+            # stabilność: średni wynik w starszej i nowszej połowie prób (obie muszą być dodatnie, żeby mówić o przewadze)
+            "half_means": [round(statistics.fmean(rets[:len(rets) // 2]), 2), round(statistics.fmean(rets[len(rets) // 2:]), 2)] if len(rets) >= 4 else None,
             "note": "Mało prób to słaby dowód. Wynik z przeszłości nie przenosi się na przyszłość."}
 
 
@@ -224,7 +230,8 @@ def profile(row: dict, candles: list[list]) -> dict | None:
             "low_52w": min(c[L] for c in year), "high_52w": max(c[H] for c in year),
             "amp_p95_250": round(_pctl(amps250, 95), 2), "heat": [[d["date"], d["amplitude"], d["change"]] for d in days],
             "last": days[-1], "stats": {str(n): stats(cs, n) for n in WINDOWS}, "band": b, "liquidity": liq,
-            "regime": regime(cs, b, liq), "backtest": backtest(cs)}
+            "regime": regime(cs, b, liq), "backtest": backtest(cs),
+            "returns60": [round((cs[i][C] / cs[i - 1][C] - 1) * 100, 3) for i in range(max(1, len(cs) - 60), len(cs))]}
 
 
 # --- ranking i alerty -----------------------------------------------------------------------------

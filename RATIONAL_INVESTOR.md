@@ -264,3 +264,25 @@ ekran ustawień, testy end-to-end, baza PostgreSQL i WebSocket.
 | 118 Zmiana zachowania | częściowo | Wykrywa zmianę amplitudy, płynności i opuszczenie zakresu. Wyniki, kontrakty i emisje pokazuje jako wydarzenia, ale nie łączy ich automatycznie ze zmianą zachowania. |
 | 119 Alerty | tak | Siedem warunków dla spółek obserwowanych i z planu kupna, przez kolejkę powiadomień (WhatsApp, Telegram). Liczone z danych dziennych, co 6 godzin. |
 | 120 Ranking | tak | Do 12 sytuacji dziennie z 12 polami; trafia też do odpraw. Test historyczny bez zaglądania w przyszłość, z kosztem 0,5% i nieudanymi próbami. |
+
+## Silnik decyzyjny – moduły 121–135 (stan)
+
+Zasada: aplikacja nie szuka powodu do inwestowania, tylko sprawdza, czy jest wystarczająco dobry. „Brak działania” jest wynikiem.
+
+| Moduł | Stan | Co działa / czego brakuje |
+|---|---|---|
+| 121 Status zbiorczy | tak | Okazja warunkowa, obserwuj, neutralnie, unikaj, brak danych - z uzasadnieniem, warunkami, kontrargumentami i datą ważności. Reguły, nie model uczony. |
+| 122 Strefa wejścia | częściowo | ±2% wokół dolnej granicy zakresu ze 120 sesji, z porównaniem do wyceny. Katalizatory i koszty wpływają na status, nie na położenie strefy. |
+| 123 Częstość powrotów | tak | Próby, przedział 95%, horyzonty 10/20/60 sesji, czas czekania, obsunięcia, nieudane próby. Podobieństwo warunków tylko pod kątem zmienności i płynności. |
+| 124 Wartość oczekiwana | tak | Z historii przy co najmniej 10 próbach; inaczej tabela wrażliwości i próg opłacalności. |
+| 125 Asymetria | tak | Zysk do celu wobec straty do podważenia, najgorszy przypadek z historii, największa luka. |
+| 126 Katalizatory | częściowo | Wydarzenia z kalendarza na 14 dni. „W cenie” to prosta hipoteza z ruchu kursu w 20 sesji. Lock-upy i premiery tylko, jeśli są w kalendarzu. |
+| 127 Nadmierna reakcja | częściowo | Porównanie z branżą i Nasdaq 100 oraz z informacjami o wartości. Bez porównania z konkretnymi konkurentami i z makro. |
+| 128 Dwa tryby | częściowo | Osobny status krótkoterminowy i inwestycyjny. Tryb inwestycyjny tylko dla spółek z modelem wyceny (obserwowane, USD); ROIC i przewagi konkurencyjnej źródło nie podaje. |
+| 129 Wyjście | tak | Cel, poziom podważenia, ponowna analiza, zakaz cichej zamiany nieudanej transakcji w inwestycję. |
+| 130 Koszt alternatywny | częściowo | Porównanie z innymi pozytywnymi statusami i z gotówką. Bez rentowności gotówki i innych klas aktywów. |
+| 131 Ekspozycja | częściowo | Symulator w zakładce Sygnały: koncentracja, udział technologii, scenariusze strat, kurs walutowy, limit straty. Korelacja tylko z Nasdaq 100, nie między Twoimi pozycjami. |
+| 132 Adwokat diabła | tak | Kontrargumenty z reguł zawsze; przed pozytywnym sygnałem krytyka AI, która może go cofnąć (wymaga klucza, najwyżej 2 na przebieg). |
+| 133 Dziennik | tak | Każdy pozytywny sygnał z danymi wejściowymi, wersją modelu i późniejszym wynikiem; dni bez działania też. |
+| 134 Ocena modelu | częściowo | Trafność na żywo wobec częstości z historii, wynik po kosztach, wstrzymanie po 10 zamkniętych sygnałach ze średnią ujemną. Test historyczny jest kroczący, ale progi reguł nie były strojone ani walidowane na prawdziwych danych. |
+| 135 Alerty | tak | Okazja warunkowa, cel osiągnięty, teza podważona, utrata przewagi, dzienny komunikat (także „zachowaj kapitał”). Zmiana samego ryzyka bez zmiany statusu nie wysyła alertu. |

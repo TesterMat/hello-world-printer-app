@@ -171,6 +171,15 @@ Zakładka Zmienność pokazuje ranking sytuacji do analizy, mapę cieplną ostat
 - Alerty zmienności (blisko minimum lub maksimum z roku, opuszczenie zakresu, nietypowa zmienność, zmiana płynności, zmiana zachowania, rozbieżność ceny i wyceny) przychodzą dla spółek obserwowanych i z planu kupna.
 - „Zachowanie w porach dnia” działa tylko w panelu lokalnym i tylko dla spółek z USA.
 
+## Sygnały
+
+Zakładka Sygnały pokazuje status każdej spółki w dwóch trybach (krótki termin, inwestowanie) i odpowiada na siedem pytań: dlaczego ta spółka, dlaczego teraz, jakie fakty, jaka przewaga nad alternatywami, ile można stracić, co podważa tezę, czy nie lepiej zostać w gotówce.
+
+- Status „okazja warunkowa” wymaga naraz: kursu w strefie, co najmniej 10 prób w historii z dodatnim wynikiem w obu jej połowach, zysku co najmniej 2 razy większego od straty, braku zmiany zachowania kursu i braku świeżej informacji o wartości firmy. Większość dni kończy się komunikatem „zachowaj kapitał”.
+- Raz dziennie przychodzi wiadomość „Decyzje dnia”. Osobne alerty dostajesz, gdy pojawi się okazja warunkowa, zniknie przewaga, kurs dojdzie do celu albo teza zostanie podważona.
+- Sygnały liczone są z danych dziennych, po każdym przeliczeniu zmienności (co 6 godzin). Dziennik i ocena trafności modelu są na dole zakładki.
+- To model regułowy, niesprawdzony na prawdziwych notowaniach. Traktuj go jak listę kontrolną, nie jak prognozę.
+
 ## Priorytety
 
 - INFORMACJA - nowe fakty, odprawy, kalendarz.
